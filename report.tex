@@ -1,6 +1,3 @@
-% !TeX program = xelatex
-% Suggested compilation: xelatex -> biber -> xelatex -> xelatex
-% Put screenshots/plots into ./figures/ using the filenames shown below.
 \documentclass[UTF8,12pt,a4paper]{ctexart}
 
 \usepackage[a4paper,left=2.6cm,right=2.6cm,top=2.5cm,bottom=2.5cm]{geometry}
@@ -16,8 +13,12 @@
 \usepackage{setspace}
 \usepackage{fancyhdr}
 \usepackage{microtype}
+\usepackage{etoolbox}
+\usepackage{placeins}
 \usepackage[backend=biber,style=gb7714-2015,sorting=none]{biblatex}
 \addbibresource{references.bib}
+\AtEveryBibitem{\clearfield{doi}}
+\renewcommand{\bibfont}{\zihao{-5}}
 
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
 \setstretch{1.35}
@@ -28,60 +29,359 @@
 \captionsetup{font=small,labelfont=bf}
 \sisetup{detect-all}
 
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{左右视野视觉刺激任务态 fMRI 实验报告}
-\fancyhead[R]{单被试一级分析}
-\fancyfoot[C]{\thepage}
-\setlength{\headheight}{15pt}
+\BeforeBeginEnvironment{longtable}{\FloatBarrier}
+\makeatletter
+\AfterEndEnvironment{longtable}{\global\@colroom\vsize}
+\makeatother
 
-\newcommand{\todo}[1]{\textcolor{red!75!black}{\textbf{[待补：#1]}}}
-\newcommand{\param}[2]{\noindent\textbf{#1：}#2\par}
-\newcommand{\figslot}[5]{%
-\begin{figure}[htbp]
+% 参数设置三线表（统一列宽与表头）
+\newenvironment{paramtable}[3]{%
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{\dimexpr\textwidth-4.6cm-2\tabcolsep\relax}}
+\caption{#1}\label{#2}\\
+\toprule
+参数 & #3 \\
+\midrule
+\endfirsthead
+\toprule
+参数 & #3 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+}{%
+\end{longtable}
+}
+
+% 图片槽位：存在则插入图片，不存在则显示占位框；第 5 参数始终并入图注
+\newcommand{\figslot}[6][htbp]{%
+\begin{figure}[#1]
   \centering
-  \IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}{%
-    \fbox{\begin{minipage}[c][#3][c]{#2}
+  \IfFileExists{#2}{\includegraphics[width=#3]{#2}}{%
+    \fbox{\begin{minipage}[c][#4][c]{#3}
       \centering
-      {\large\textbf{图片占位}}\\[0.6em]
-      \texttt{\detokenize{figures/#1}}\\[0.4em]
-      \small #5
+      {\large\textbf{图片缺失}}\\[0.6em]
+      \texttt{\detokenize{#2}}\\[0.4em]
+      \small #6
     \end{minipage}}}
-  \caption{#4}
-  \label{fig:#1}
+  \caption{#5\quad #6}
+  \label{fig:#2}
 \end{figure}}
 
-\title{\heiti 左右视野视觉刺激任务态功能磁共振成像实验\\[0.5em]
-\large 数据预处理、一级 GLM 分析与 ROI 时间序列观察}
-\author{姓名：\underline{\hspace{3.5cm}}\\[0.4em]
-学号：\underline{\hspace{3.5cm}}\\[0.4em]
-院所：\underline{\hspace{3.5cm}}}
-\date{\today}
-
 \begin{document}
-\maketitle
 \thispagestyle{empty}
 
 \begin{center}
-\begin{minipage}{0.9\textwidth}
-\textbf{报告说明：}本报告记录本实验中该被试的任务态 fMRI 数据采集、SPM 预处理、一级 GLM 统计分析及探索性 ROI 时间序列分析。文中以实际执行的参数为主；尚未从原始记录确认的信息以“待补”标出。图像位置已预留，可将截图按指定文件名放入 \texttt{figures/} 文件夹。作者贡献内容留空，供课题组按实际分工填写。
-\end{minipage}
+{\heiti\LARGE 单被试视觉刺激任务态fMRI实验及一级分析}
 \end{center}
 
-\begin{abstract}
-本实验采用左右视野交替视觉刺激范式，使用 3.0 T Siemens Prisma 磁共振扫描仪采集单被试 T1 加权结构像和 BOLD 功能像。功能像共采集 156 个 volume（TR = 2 s），去除最初 6 个 dummy volumes 后，保留 150 个 volume 用于正式分析。实验任务由 5 个循环组成，每个循环依次呈现左视野和右视野视觉刺激，各持续 30 s。数据经 DICOM 至 NIfTI 转换后，使用 SPM 完成层间时间校正、头动校正、结构像与功能像配准、组织分割、空间标准化及空间平滑。随后建立包含 Left、Right 两个任务回归量及 6 个头动参数的单被试一级广义线性模型（GLM），并构建任务条件相对于隐式基线及条件间差异的统计对比。全脑结果采用 voxel-level family-wise error（FWE）校正进行主要推断，同时对共同任务效应进行未校正阈值下的探索性观察。最后，在双侧视觉皮层预设球形 ROI 内提取平均 BOLD 信号并计算百分比信号变化。结果显示，左右条件间对比出现较大枕叶附近显著簇；单条件相对于隐式基线的结果同时包含前部及枕叶区域信号。由于本实验为单被试设计，且正式扫描期间没有独立静息区块，结果主要用于描述该被试在当前范式下的任务相关响应，不作群体水平推断。
-\end{abstract}
+\vspace{0.4em}
+\begin{center}\textbf{摘\quad 要}\end{center}
+\begingroup\small\setstretch{1.0}
+本实验采用左右视野交替视觉刺激范式，使用 3.0 T Siemens Prisma 磁共振扫描仪采集单被试 T1 加权结构像和 BOLD 功能像。功能像共采集 156 个 volume（TR = 2 s），去除最初 6 个 dummy volumes 后，保留 150 个 volume 用于正式分析。实验任务由 5 个循环组成，每个循环依次呈现左视野和右视野视觉刺激，各持续 30 s。数据经 DICOM 至 NIfTI 转换后，使用 SPM 完成层间时间校正、头动校正、结构像与功能像配准、组织分割、空间标准化及空间平滑。随后建立包含 Left、Right 两个任务回归量及 6 个头动参数的单被试一级广义线性模型（GLM），并构建任务条件相对于隐式基线及条件间差异的统计对比。全脑结果采用 voxel-level family-wise error（FWE）校正进行主要推断，同时对共同任务效应进行未校正阈值下的探索性观察。最后，在双侧视觉皮层预设球形 ROI 内提取平均 BOLD 信号并计算百分比信号变化；将 5 个周期折叠平均后，右侧 V1 在左视野刺激的半周期相对升高、左侧 V1 在右视野刺激的半周期相对升高，呈与刺激视野对侧的交替模式（描述性观察）。结果显示，左右条件间对比出现较大枕叶附近显著簇；单条件相对于隐式基线的结果同时包含前部及枕叶区域信号。由于本实验为单被试设计，且正式扫描期间没有独立静息区块，结果主要用于描述该被试在当前范式下的任务相关响应，不作群体水平推断。
 
 \noindent\textbf{关键词：}任务态 fMRI；BOLD；视觉刺激；SPM；广义线性模型；ROI；FWE
+\endgroup
 
+\vspace{0.2em}
+\begin{center}\textbf{Abstract}\end{center}
+\begingroup\small\setstretch{1.0}
+This experiment used an alternating left/right visual field stimulation paradigm. T1-weighted structural images and BOLD functional images were acquired from a single participant on a 3.0 T Siemens Prisma scanner. Functional imaging comprised 156 volumes (TR = 2 s); after discarding the first 6 dummy volumes, 150 volumes were retained for analysis. The task consisted of 5 cycles, each presenting left- and right-hemifield visual stimuli for 30 s each. After DICOM-to-NIfTI conversion, SPM was used for slice-timing correction, realignment, coregistration, segmentation, spatial normalization, and spatial smoothing. A first-level general linear model (GLM) including Left and Right task regressors and six motion parameters was estimated, and contrasts of each condition against the implicit baseline and between conditions were constructed. Whole-brain inference primarily used voxel-level family-wise error (FWE) correction, with exploratory uncorrected observation of common task effects. Mean BOLD signals were extracted from bilateral visual cortex spherical ROIs, and percent signal change was computed. After averaging across the 5 cycles, right V1 showed a relative increase during left-hemifield stimulation and left V1 during right-hemifield stimulation, an alternating pattern contralateral to the stimulated hemifield (descriptive observation). Results showed a large significant cluster near occipital cortex for the left-versus-right contrast; single-condition-versus-baseline results included anterior and occipital signal. As a single-subject study without an independent resting block, results describe task-related responses in this participant and do not support group-level inference.
+
+\noindent\textbf{Keywords:} task-based fMRI; BOLD; visual stimulation; SPM; general linear model; ROI; FWE
+\endgroup
+
+\newpage
 \begingroup\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
 \newpage
 
-\section{引言}
+\section{实验原理概述}
+\label{sec:fmri_principles}
 
 功能磁共振成像（functional magnetic resonance imaging，fMRI）利用血氧水平依赖（blood-oxygen-level-dependent，BOLD）信号间接反映局部神经活动相关的血流动力学变化。对于视觉系统，左右视野的视觉输入主要经视路投射至对侧初级视觉皮层，因此交替呈现左右视野刺激可用于观察视觉皮层活动的空间分布及其时间变化。BOLD 响应具有一定的血流动力学延迟，通常需要采用血流动力学响应函数（hemodynamic response function，HRF）将实验刺激时序与测得的 BOLD 时间序列联系起来\cite{Boynton1996}。
 
 本实验以左右视野视觉刺激为任务条件，使用 SPM 对单被试功能像进行预处理和一级 GLM 分析。主要分析目标为：（1）观察左右视野刺激条件相对于模型隐式基线的任务相关响应；（2）比较 Left 与 Right 两个条件的脑活动差异；（3）在双侧视觉皮层 ROI 中观察 BOLD 信号随任务周期变化的趋势。
+
+fMRI 并不是直接读取神经元动作电位的成像技术，而是利用磁共振信号对局部血液氧合状态和微血管环境变化的敏感性，间接推断神经活动相关的脑功能变化。理解 fMRI，需要将三个层次联系起来：其一是核磁共振信号如何形成，以及血红蛋白磁化率差异如何改变梯度回波信号；其二是神经活动如何通过神经血管耦合转化为脑血流、血容量和血氧变化；其三是如何利用实验范式、图像预处理和统计模型，从包含生理噪声与运动伪影的时间序列中识别与任务相关的信号。由此，fMRI 体现了磁共振物理、生理学、神经科学、医学影像和统计建模之间的交叉。
+
+本节先从 BOLD 信号的物理起源出发，继而说明任务态 fMRI 的预处理与广义线性模型（general linear model，GLM），最后讨论其医学应用并总结本实验的理论定位。该理论框架也构成本实验左右视野视觉刺激范式的物理和统计学基础\cite{fmriGlover2011,fmriKimOgawa2012,fmriHillman2014}。
+
+\subsection{磁共振信号基础与 BOLD 对比的物理起源}
+\label{subsec:fmri_bold_physics}
+
+\subsubsection{从核磁共振到梯度回波信号}
+
+人体 MRI 信号主要来自组织中氢质子（以水分子中的氢核为主）的磁共振响应。在静磁场 $B_0$ 中，质子磁矩发生拉莫尔进动，其角频率满足
+\begin{equation}
+  \omega_0 = \gamma B_0,
+  \label{eq:larmor}
+\end{equation}
+其中，$\omega_0$ 为拉莫尔角频率，$\gamma$ 为质子的旋磁比，$B_0$ 为主磁场强度。热平衡时，大量自旋的宏观磁化矢量 $\mathbf M$ 沿 $B_0$ 方向形成纵向净磁化。施加与共振频率相匹配的射频（radio-frequency，RF）场 $B_1$ 后，宏观磁化矢量偏离纵向方向并产生横向分量；在理想共振硬脉冲近似下，翻转角可写为
+\begin{equation}
+  \alpha = \gamma \int B_1(t)\,\mathrm dt.
+  \label{eq:flipangle}
+\end{equation}
+横向磁化在拉莫尔频率附近进动，并在接收线圈中感应出随时间变化的电压。空间编码梯度使不同位置的自旋获得不同相位或频率，从而可通过 k 空间采样和傅里叶变换重建空间图像\cite{fmriHaacke1999,fmriGlover2011}。
+
+本实验使用梯度回波平面回波成像（gradient-echo echo-planar imaging，GRE-EPI）采集动态 BOLD 功能像。梯度回波通过梯度反转形成回波，不使用自旋回波序列中的 $180^\circ$ 再聚焦 RF 脉冲，因此对静态场不均匀性和磁化率差异较为敏感。EPI 则能够在一次激发后快速完成较大范围的 k 空间采样，适合以秒级时间分辨率连续采集全脑功能数据；其代价是容易受到磁敏感伪影、几何畸变和局部信号脱落的影响\cite{fmriGlover2011,fmriKimOgawa2012}。图\ref{fig:review_epi_kspace}给出了典型 GRE-EPI 的梯度时序与相应的 k 空间填充轨迹。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.57\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig/review/mri_echo_planar_imaging.png}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.40\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig/review/mri_k_space_epi.png}
+  \end{minipage}
+  \caption{GRE-EPI 的梯度时序与 k 空间填充轨迹（引自 IngFrancesco，Wikimedia Commons，CC BY-SA 3.0\cite{fmriEpiSequenceFigure,fmriKspaceEpiFigure}；左图标签由原意大利文译为英文）。左：一次射频激发后，读出梯度正负交替、相位编码梯度以短脉冲逐行步进，从而在一串回波中完成多行 k 空间采样；右：对应的 k 空间往返光栅式填充轨迹（箭头示填充顺序），这种单次激发采集整个平面的方式是 EPI 时间分辨率高的原因，也使其对相位误差和磁敏感效应格外敏感。}
+  \label{fig:review_epi_kspace}
+\end{figure}
+
+对于梯度回波信号，在忽略其他参数变化并采用单指数近似时，回波时间 $TE$ 处的信号幅度可表示为
+\begin{equation}
+  S(TE) \simeq S_0\exp\left(-\frac{TE}{T_2^*}\right)
+  = S_0\exp(-TE\,R_2^*),
+  \label{eq:ge_signal}
+\end{equation}
+其中，$S_0$ 汇总了质子密度、纵向磁化、接收灵敏度等因素，$T_2^*$ 为表观横向弛豫时间，$R_2^*=1/T_2^*$ 为表观横向弛豫率。通常可将其写为
+\begin{equation}
+  R_2^* = R_2 + R_2',
+  \label{eq:r2star}
+\end{equation}
+其中 $R_2$ 表示自旋-自旋相互作用导致的不可逆横向弛豫贡献，$R_2'$ 表示静态或缓慢变化的局部磁场不均匀性所造成的额外去相位贡献。BOLD 对比主要利用脱氧血红蛋白引起的磁化率效应调制 $R_2^*$\cite{fmriOgawa1990,fmriKimOgawa2012}。
+
+\subsubsection{脱氧血红蛋白如何产生 BOLD 信号}
+
+氧合血红蛋白（oxyhemoglobin，HbO$_2$）与脱氧血红蛋白（deoxyhemoglobin，HbR）的磁学性质不同。脱氧血红蛋白具有顺磁性，而氧合血红蛋白的磁化率接近抗磁性组织环境。因而，静脉血中 HbR 含量变化会改变血管内外的局部磁场分布，使邻近水质子以不同频率进动，积累不同相位，最终增加横向磁化的相位弥散并缩短 $T_2^*$。在其他条件近似不变时，HbR 增多会使 $R_2^*$ 增大、GRE 信号降低；HbR 减少则通常使 $R_2^*$ 减小、信号升高\cite{fmriOgawa1990,fmriKimOgawa2012}。
+
+当某一脑区的神经活动增强时，突触活动、离子跨膜转运和神经递质循环等过程会提高局部能量需求，并通过神经元、星形胶质细胞、血管平滑肌、周细胞及内皮细胞等组成的神经血管单元调节微血管张力。局部小动脉扩张后，脑血流量（cerebral blood flow，CBF）通常增加；与此同时，脑氧代谢率（cerebral metabolic rate of oxygen，CMRO$_2$）也会变化。多数常见刺激条件下，CBF 的相对增幅大于 CMRO$_2$ 的相对增幅，使局部静脉血氧饱和度升高、HbR 相对减少，最终形成通常为正向的 BOLD 信号响应\cite{fmriBuxton1998,fmriKimOgawa2012,fmriHillman2014}。
+
+由式\eqref{eq:ge_signal} 对小幅弛豫率变化作一阶近似，可得到
+\begin{equation}
+  \frac{\Delta S}{S}
+  \simeq -TE\,\Delta R_2^*.
+  \label{eq:small_bold}
+\end{equation}
+因此，在其他信号因素不发生明显变化的近似条件下，若神经活动引起的血氧变化使 $R_2^*$ 降低，即 $\Delta R_2^*<0$，则 $\Delta S/S$ 为正，表现为 GRE-BOLD 信号增强。式\eqref{eq:small_bold} 是理解 BOLD 对比方向的简化关系，并非完整的定量 BOLD 模型；真实信号还受到静脉血容量、血流、氧代谢、血管几何、场强、回波时间及组织微结构等因素共同影响\cite{fmriKimOgawa2012}。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig/review/bold_physiology.png}
+  \caption{BOLD 信号的生理与物理基础（改编自 Isacdaavid，Wikimedia Commons，CC BY-SA 4.0\cite{fmriBoldPhysiologyFigure}；图中标签已译为英文）。A：神经元、突触与星形胶质细胞活动通过神经血管耦合调节小动脉与毛细血管；B：氧合血红蛋白（HbO$_2$）与脱氧血红蛋白（Hb）的磁化率差异改变局部磁场，使自旋失相位并改变 $T_2^*$ 衰减曲线。}
+  \label{fig:review_bold_physiology}
+\end{figure}
+
+图\ref{fig:review_bold_physiology}概括了上述物理与生理过程。BOLD fMRI 的核心并不是直接测量神经元放电，而是测量神经活动相关的血流动力学和血氧变化。Logothetis 等将猴视觉皮层的电生理记录与 fMRI 信号进行同步比较，发现 BOLD 响应与局部场电位（local field potential，LFP）所反映的突触输入和局部处理活动具有较强联系；这也提示 BOLD 信号不能简单等同于单个神经元的动作电位频率或输出\cite{fmriLogothetis2001}。因此，fMRI 更准确的表述是对神经活动的血流动力学间接测量。
+
+\subsubsection{血流动力学响应函数与时间延迟}
+
+神经活动发生后，血管舒缩及血氧变化需要一定时间才能发展，故 BOLD 响应并非与神经刺激同步出现。典型 BOLD 响应通常在刺激开始后数秒逐渐上升，并在约数秒后达到峰值；刺激结束后则逐渐回落，部分情况下还会出现初始下降（initial dip）或刺激后负向延迟（post-stimulus undershoot）。响应的具体形态取决于 CBF、脑血容量（cerebral blood volume，CBV）、CMRO$_2$ 以及局部血管结构等因素\cite{fmriBuxton1998,fmriKimOgawa2012,fmriHillman2014}。
+
+在任务态 fMRI 中，常用血流动力学响应函数（hemodynamic response function，HRF）描述神经刺激输入与 BOLD 测量信号之间的时间关系。HRF 可近似看作一个线性时不变系统的脉冲响应：神经刺激发生后，局部血流动力学系统对其作出具有延迟和展宽特征的响应。该近似使得不同刺激事件引起的响应可以进行线性叠加，并为后续 GLM 建模提供时间预测量\cite{fmriBoynton1996,fmriBuxton1998}。
+
+需要强调，线性时不变和标准 HRF 是便于分析的近似，而不是对所有脑区、所有被试和所有疾病状态都严格成立的生理定律。血管病变、肿瘤周围神经血管耦合异常、年龄、药物以及个体血管反应差异，都可能改变 HRF 的幅度和时间形态\cite{fmriHillman2014,fmriLakhani2023}。
+
+\subsection{任务态 fMRI 实验设计：刺激时序如何转化为可检验假设}
+\label{subsec:fmri_task_design}
+
+任务态 fMRI 的基本思路是：在扫描过程中施加具有明确时间结构的外部刺激或行为任务，再检验某一体素的 BOLD 时间序列是否随预先定义的任务条件系统性变化。实验设计并不是图像采集后的附属步骤，而是决定统计模型能够区分哪些效应的核心环节。若刺激时序设计不清晰，或者不同条件的时间序列高度相关，即使获得大量图像，也可能无法可靠地区分相应的任务效应\cite{fmriDale1999,fmriSPMModel}。
+
+\subsubsection{Block design 与事件相关设计}
+
+常见任务态设计包括区块设计（block design）与事件相关设计（event-related design）。区块设计将同一条件下的刺激连续排列为一个持续区块，再与其他条件或控制状态交替；事件相关设计则将短暂事件按一定序列呈现，通过模型估计单次或不同类型事件所引起的响应。区块设计通常适用于持续性、可重复的任务状态，能够在相对较短的扫描时间内累积较明显的 BOLD 响应；事件相关设计在刺激顺序、事件类型和单次响应估计方面更灵活，但设计效率会受到事件间隔及 HRF 重叠程度的影响\cite{fmriDale1999,fmriPenny2006}。三种常见设计及其预测 BOLD 响应见图\ref{fig:review_task_designs}。
+
+本实验采用连续交替的视觉刺激区块：每个循环先呈现左视野刺激（Left）30 s，再呈现右视野刺激（Right）30 s，共重复 5 个循环。以去除初始 dummy volumes 后的正式任务起点为 $t=0$，两条件的刺激函数可写为
+\begin{align}
+  u_L(t) &= \sum_{n=0}^{4}
+  \left[H(t-60n)-H(t-60n-30)\right],\\
+  u_R(t) &= \sum_{n=0}^{4}
+  \left[H(t-(60n+30))-H(t-(60n+60))\right],
+\end{align}
+其中 $H(t)$ 为单位阶跃函数。由此得到 Left 的 onset 为 $[0,60,120,180,240]$ s，Right 的 onset 为 $[30,90,150,210,270]$ s，各区块持续 30 s。功能像 TR 为 2 s，正式分析包含 150 个 volume，对应 300 s 的任务时间序列。
+
+在保持中央注视的前提下，左侧视野的视觉信息主要投射至右侧初级视觉皮层，右侧视野的信息主要投射至左侧初级视觉皮层。这一视野与大脑半球之间的对侧投射关系，为比较双侧视觉皮层对 Left 与 Right 条件的响应差异提供了神经解剖学依据。实际侧化程度还会受到刺激离注视点的距离、刺激是否跨越垂直子午线、注视稳定性、眼动及个体视觉通路差异的影响。本实验的区块时序及其与 canonical HRF 卷积得到的预测回归量见图\ref{fig:review_block_hrf}。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig/review/task_designs.png}
+  \caption{任务态 fMRI 常见实验设计及其预测 BOLD 响应（依据 \cite{fmriDale1999,fmriPenny2006} 绘制）。红色短线为刺激事件 onset，曲线为刺激函数与 canonical HRF 卷积得到的预测 BOLD（归一化）。A：Block design，持续 30 s 的区块与对照交替，响应累积明显，适合持续、可重复的任务状态；B：Event-related design，离散事件按随机间隔呈现，可估计单次或不同类型事件的响应，但相邻事件的 HRF 相互重叠会降低设计效率；C：Mixed design，同时包含持续区块与周期性事件，可兼顾状态效应与事件效应的估计。}
+  \label{fig:review_task_designs}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig/review/block_design_hrf.png}
+  \caption{Block design 与 HRF 卷积预测。A：本实验 5 个循环的 Left/Right 30 s 交替区块（正式任务共 300 s）；B：SPM canonical HRF（按峰值归一化），峰值约为 5 s，随后出现刺激后下冲；C：将 A 中刺激时序与 B 中 HRF 卷积得到的 Left、Right 预测 BOLD 回归量。B、C 为依据 SPM 默认 canonical HRF 及本实验时序计算并绘制的示意\cite{Boynton1996,SPM_HRF}。}
+  \label{fig:review_block_hrf}
+\end{figure}
+
+
+
+\subsubsection{Dummy volumes、时间采样与实验基线}
+
+本实验原始 BOLD 序列包含 156 个 volume，其中最初 6 个 volume（TR = 2 s，总计 12 s）作为 dummy period 去除，后续 150 个 volume 用于正式统计分析。其物理原因是，重复 RF 激发后纵向磁化需要经历若干个 TR 才逐渐进入稳定或准稳态；序列开始阶段的信号可能包含较明显的 T$_1$ 饱和过渡过程。去除这些初始图像有助于避免将稳态建立过程误认为任务相关的时间变化\cite{fmriGlover2011,fmriPenny2006}。
+
+TR 决定相邻全脑 volume 的采样间隔；在本实验中 TR = 2 s，意味着每个体素的 BOLD 时间序列每 2 s 采样一次。由于 BOLD 响应本身具有秒级延迟，TR 需要在时间分辨率、全脑覆盖、空间分辨率及信噪比之间折衷。TE 则决定横向去相位在信号形成中积累的时间，GRE-BOLD 通常选择对局部 $T_2^*$ 变化具有较高敏感性的 TE；本实验在 3.0 T 场强下使用 TE = 30 ms，以获得对血氧相关磁化率变化的敏感性。具体最优 TE 仍依赖场强、组织位置、序列实现和信噪比条件\cite{fmriGlover2011,fmriKimOgawa2012}。
+
+本实验的 300 s 正式扫描阶段由 Left 与 Right 两个刺激区块连续组成，没有额外采集独立 Rest 或 fixation 区块。因此，GLM 中条件相对于 baseline 的统计对比对应模型的隐式参考水平，而不是与实际采集的静息状态作直接比较。初始 dummy period 的作用是使磁化状态趋于稳定，不应在缺乏稳态与有效静息验证的情况下重新定义为 Rest 条件。相较之下，Left $>$ Right 与 Right $>$ Left 直接检验两个任务条件的相对差异，是本实验设计中更直接的条件比较。
+
+\subsection{fMRI 数据预处理的物理与数学依据}
+\label{subsec:fmri_preprocessing_principles}
+
+原始 fMRI 数据不仅包含神经活动相关的 BOLD 成分，也包含头动、切片采集时间差异、磁场不均匀性、个体脑形态差异、低频漂移及生理噪声。预处理的目的并非凭空增强神经信号，而是尽可能减少与研究假设无关的时空变异，使同一体素在不同时间点尽可能对应同一组织位置，并使不同图像具有可比较的空间坐标；各预处理步骤所针对的问题及处理原理见表\ref{tab:fmri_preproc_principle}\cite{fmriPenny2006,fmriSPMPreproc}。
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-3.0cm-6\tabcolsep)/2\relax}>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-3.0cm-6\tabcolsep)/2\relax}}
+  \caption{fMRI 预处理步骤及其物理或统计学目的}
+  \label{tab:fmri_preproc_principle}\\
+  \toprule
+  处理步骤 & 主要问题 & 处理原理与作用 \\
+  \midrule
+  \endfirsthead
+  \toprule
+  处理步骤 & 主要问题 & 处理原理与作用 \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \bottomrule
+  \endlastfoot
+  DICOM 转换与数据整理 & 原始数据以扫描设备格式保存，难以直接开展标准化分析 & 将图像转换为 NIfTI 等通用格式，并保留空间方向、体素尺寸、时间维度及相关头信息；该步骤主要是数据组织与格式转换，不等同于 BOLD 信号校正。 \\
+  Dummy volume 去除 & 初始 RF 激发阶段的纵向磁化尚未达到稳定状态 & 去除序列开始阶段可能存在的稳态建立瞬态，避免其影响任务时间序列。 \\
+  Slice Timing & 同一 volume 内不同切片在不同时间采集 & 根据实际切片采集顺序，对各层时间序列进行时间插值，使其近似对应到同一参考采集时刻。 \\
+  Realignment & 被试头部在连续 volume 之间发生平移或旋转 & 用六自由度刚体变换估计三个方向平移和三个方向旋转，将各 volume 对齐至参考图像；估计的运动参数还可作为 GLM 混杂回归量。 \\
+  Coregistration & 功能像与结构像的空间坐标不一致 & 估计功能像与 T1 结构像之间的空间变换，使功能信号能够对应到个体解剖结构。 \\
+  Segmentation & 需要区分组织类型并估计个体脑形态 & 根据 T1 的组织强度和概率组织图，将影像分为灰质、白质、脑脊液等类别，并估计后续标准化所需的形变场。 \\
+  Normalization & 不同被试的脑形态和坐标存在差异 & 利用非线性空间变换将个体影像映射至标准空间（如 MNI），便于坐标报告和跨数据集比较。 \\
+  Smoothing & 体素噪声及微小配准误差会增加局部统计变异 & 通过高斯核对邻近体素进行加权平均，提高信噪比并改善随机场统计推断的适用性；但平滑也会牺牲空间细节。 \\
+\end{longtable}
+}
+
+上述步骤具有明确的先后依赖关系。层间时间校正处理同一 volume 内的采样时刻差异；头动校正处理不同 volume 之间的空间错位；功能像与 T1 配准建立功能与解剖空间的对应关系；组织分割和标准化则利用结构像估计个体到标准空间的形变。空间平滑通常在标准化后实施，其核宽需要在降低随机噪声与保留局部空间特征之间折衷\cite{fmriSPMPreproc,fmriPenny2006}。标准化工作流示意见图\ref{fig:review_fmriprep_workflow}。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig/review/fmriprep_workflow_all.png}
+  \caption{fMRIPrep 标准化预处理工作流的整体结构（引自 NiPreps 开发者的 fMRIPrep 官方文档，版本 1.5.4\cite{fmriFmriprepWorkflowFigure}；fMRIPrep 的方法学描述见 Esteban 等\cite{fmriEsteban2019}）。左侧蓝色框为结构像预处理：T1/T2 图像对齐与融合、强度不均匀性（INU）校正、脑提取、灰白质与脑脊液分割、皮层表面重建及向标准模板的非线性标准化；右侧黄色框为功能像预处理：参考像与脑掩膜生成、头动估计、层间时间校正、磁敏感畸变估计、与 T1 参考像配准、按多种方式重采样并输出混杂回归量。本实验采用的 SPM 流程在步骤划分上与之一一对应，但由研究者逐步手动设置参数并执行，而非由统一工作流自动完成。}
+  \label{fig:review_fmriprep_workflow}
+\end{figure}
+
+从数学上看，Realignment 可近似表示为每个 volume 施加一个刚体变换，包含三个平移参数和三个旋转参数。该模型假设扫描期间头部可视为刚性物体，因而不能完全校正层间运动、呼吸引起的形变或磁场变化。将六个运动参数加入 GLM 能够解释一部分与头动同步的信号变化，但并不能保证所有运动伪影均被消除。Normalization 则通过空间形变场建立个体空间与模板空间的非线性映射；其目标是建立可比较的解剖坐标，而不是改变组织的生理功能。
+
+空间平滑通常可写为原始图像与高斯核的卷积：
+\begin{equation}
+  I_{\mathrm{smooth}}(\mathbf r)
+  = I(\mathbf r)*G_{\sigma}(\mathbf r),
+\end{equation}
+其中 $I(\mathbf r)$ 为原始图像，$G_{\sigma}$ 为高斯核，$*$ 表示卷积。高斯核的宽度常以半高全宽（full width at half maximum，FWHM）表征。FWHM 越大，空间平滑越强，噪声抑制可能更明显，但相邻脑区的信号也更容易混合，狭小功能区和精细定位能力会受到影响。因此，空间平滑参数应结合体素尺寸、目标脑区尺度和研究假设选择，而不应仅以获得更多显著体素为目标\cite{fmriPenny2006,fmriSPMSmoothing}。
+
+\subsection{一级 GLM：从刺激时间到统计参数图}
+\label{subsec:fmri_glm_principles}
+
+\subsubsection{设计矩阵与参数估计}
+
+预处理完成后，需要将已知的任务时间结构与实测 BOLD 时间序列联系起来。GLM 是任务态 fMRI 最常用的体素水平统计框架之一。对某一体素 $v$，其观测时间序列可表示为
+\begin{equation}
+  \mathbf y_v = \mathbf X\boldsymbol\beta_v + \boldsymbol\varepsilon_v,
+  \label{eq:fmri_glm_matrix}
+\end{equation}
+其中，$\mathbf y_v$ 为该体素随时间变化的 BOLD 信号，$\mathbf X$ 为设计矩阵，$\boldsymbol\beta_v$ 为待估计的回归系数，$\boldsymbol\varepsilon_v$ 为模型未能解释的残差。设计矩阵的每一行对应一个扫描时间点，每一列对应一个解释变量或混杂因素\cite{fmriFriston1994,fmriFriston1995,fmriSPMModel}。
+
+对本实验而言，设计矩阵主要包含 Left 和 Right 两个任务回归量、六个头动参数及常数项。两个任务回归量并非简单的矩形波，而是先根据刺激 onset 和 duration 构造刺激函数 $u_i(t)$，再与 HRF 卷积得到预测 BOLD 时间序列：
+\begin{equation}
+  x_i(t) = (u_i*h)(t),\qquad i\in\{L,R\},
+  \label{eq:fmri_hrf_convolution}
+\end{equation}
+其中 $*$ 表示时间卷积。HRF 卷积体现了刺激发生与血流动力学响应之间的延迟和展宽。SPM 默认的 canonical HRF 是一种具有代表性的标准响应模型；它可用相对较少的参数描述典型 BOLD 响应，但当实际被试的 HRF 与标准形状明显不同时，模型拟合可能受到影响\cite{fmriBoynton1996,fmriSPMModel}。
+
+将任务和混杂变量展开后，模型可具体写为
+\begin{equation}
+  y_v(t)
+  = \beta_{L,v}x_L(t)+\beta_{R,v}x_R(t)
+  +\sum_{j=1}^{6}\gamma_{j,v}m_j(t)
+  +c_v+\varepsilon_v(t),
+  \label{eq:fmri_glm_expanded}
+\end{equation}
+其中，$m_j(t)$ 为头动校正得到的六个运动参数，$\gamma_{j,v}$ 为相应回归系数，$c_v$ 为常数项。该模型中，$\beta_{L,v}$ 和 $\beta_{R,v}$ 分别刻画该体素对两个条件预测时间序列的回归权重。它们是模型参数估计，不应直接解释为神经放电强度或绝对脑血流量。从设计矩阵到参数估计再到对比检验的完整链条见图\ref{fig:review_glm_visualization}。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig/review/glm_visualization.png}
+  \caption{一级 GLM 的可视化示意（模拟数据，非本实验结果）。A：设计矩阵 $\mathbf X$，每行对应一个扫描时间点，每列对应一个回归量，依次为 Left、Right 任务回归量、6 个头动参数和常数项；B：对每个体素逐一求解 GLM 后得到的参数估计图（$\beta_L$、$\beta_R$、$\beta_{\mathrm{motion}}$、$\beta_0$），每个体素都有一套完整的回归系数；C：以对比向量 $\mathbf c=[1,-1,0,\ldots,0]$ 组合参数估计并除以标准误得到逐体素 $T$ 统计量，再经阈值和 FWE 校正得到最终的统计参数图。该图说明了式\eqref{eq:fmri_glm_matrix}--\eqref{eq:fmri_tcontrast} 所述“设计矩阵—参数估计—对比检验”的完整链条\cite{fmriFriston1994,fmriPenny2006,fmriSPMModel}。}
+  \label{fig:review_glm_visualization}
+\end{figure}
+
+\subsubsection{高通滤波、时间自相关与模型估计}
+
+fMRI 时间序列通常包含扫描仪缓慢漂移、呼吸与心跳相关波动，以及神经血管响应本身造成的时间相关性。因此，残差 $\boldsymbol\varepsilon_v$ 往往不满足简单的独立同分布假设。SPM 可通过时间滤波减少缓慢变化的低频混杂，并利用自回归模型（例如 AR(1)）近似描述相邻时间点残差之间的相关性，从而改善参数估计和统计检验的有效性\cite{fmriFriston1995,fmriPenny2006,fmriSPMModel}。
+
+高通滤波的含义是抑制低于指定频率范围的慢变化成分，并非对数据进行任意的基线扣除。滤波截止时间需要结合任务周期和实验长度选择：截止时间过短可能削弱任务本身携带的低频信息，截止时间过长则可能保留较多慢漂移。SPM 的高通滤波通过残差形成矩阵实施，常数项也包含在该滤波处理之中\cite{fmriSPMModel}。时间自相关建模则是为了避免把相邻扫描点之间的相关噪声错误地当作独立证据。
+
+\subsubsection{Contrast：把实验假设转化为统计检验}
+
+GLM 估计得到每个体素的参数向量后，可通过线性对比（contrast）检验预先提出的假设。若对比向量为 $\mathbf c$，则其检验对象为
+\begin{equation}
+  H_0:\ \mathbf c^{\mathsf T}\boldsymbol\beta_v=0,
+  \qquad
+  T_v=\frac{\mathbf c^{\mathsf T}\widehat{\boldsymbol\beta}_v}
+  {\sqrt{\widehat{\sigma}_v^2\,\mathbf c^{\mathsf T}
+  (\mathbf X^{\mathsf T}\mathbf V^{-1}\mathbf X)^{-1}\mathbf c}},
+  \label{eq:fmri_tcontrast}
+\end{equation}
+其中 $\mathbf V$ 表示误差协方差结构，$\widehat{\sigma}_v^2$ 为残差方差估计。对比向量的权重由研究问题决定，而不是根据结果图像临时选择。对本实验而言，Left $>$ Right 检验 $\beta_L-\beta_R$，Right $>$ Left 检验 $\beta_R-\beta_L$；Left 和 Right 分别相对于隐式基线的对比，则检验相应条件回归系数是否为正\cite{fmriFriston1994,fmriPenny2006,fmriSPMModel}。
+
+由于全脑分析会在大量体素上重复进行统计检验，若不进行多重比较校正，会增加至少出现一个假阳性结果的总体概率。家族错误率（family-wise error，FWE）控制的是整组检验中出现一个或多个第一类错误的概率。本实验将 voxel-level FWE 校正作为主要推断标准；若另行报告 cluster-level FWE 结果，则必须同时注明形成簇时使用的 voxel-forming threshold。Voxel-level 与 cluster-level 检验对应不同的统计假设，不能混为一谈\cite{fmriNichols2003,fmriSPMResults}。
+
+还需要特别区分统计模型中的“隐式基线”与实验中实际采集的“静息条件”。当任务条件覆盖几乎全部正式扫描时间、实验中没有独立 rest 区块时，条件回归系数的参考水平由设计矩阵、常数项和滤波处理共同决定，并不等于一次独立测量的静息状态。因此，Left $>$ baseline、Right $>$ baseline 或 Both $>$ baseline 的结果应表述为“相对于模型隐式基线的任务效应”，不应表述为“相对于静息状态的激活”。在此设计中，两个条件之间的直接差异对比通常具有更清晰的实验解释。
+
+\subsection{fMRI 可以解决哪些医学问题}
+\label{subsec:fmri_medical_applications}
+
+fMRI 的医学价值在于，它能够在不使用电离辐射、通常也不需要外源性造影剂的条件下，提供与脑功能相关的空间信息。其临床和转化研究用途并不是单一的“显示哪里亮了”，而是将功能定位、网络组织和病程变化与结构影像、神经生理检查及临床行为量表结合，辅助回答病变位置与关键功能区的关系、脑网络如何发生代偿或重组，以及治疗前后功能状态是否变化等问题\cite{fmriGlover2011,fmriLakhani2023,fmriLee2024}。图\ref{fig:review_clinical_applications}以示意图概括了术前功能定位、卒中后网络重组和神经精神疾病网络改变等典型应用场景。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig/review/clinical_applications_schematic.png}
+  \caption{fMRI 在临床与转化研究中的典型应用场景（依据 \cite{fmriSilva2018,fmriLakhani2023,fmriCrofts2020,fmriCassidy2022,fmriLee2024,fmriGordon2017} 所述应用绘制的概念示意图，非真实病例影像）。A：脑肿瘤与关键功能区的空间关系，用于辅助术前功能定位和切除范围评估；B：卒中后病灶与双侧运动网络的代偿性重组，可用于纵向观察康复过程；C：抑郁、焦虑等神经精神疾病中情绪加工、认知控制与奖赏/突显网络的连接改变。}
+  \label{fig:review_clinical_applications}
+\end{figure}
+
+\subsubsection{脑肿瘤与癫痫等疾病的术前功能定位}
+
+目前较成熟的临床应用之一是脑肿瘤患者的术前功能定位。对于邻近运动、语言或视觉等关键功能区的占位性病变，医生可以设计手指运动、语言生成或视觉任务，通过任务态 fMRI 绘制相应功能网络的空间分布，为手术入路选择、切除范围评估和术中功能监测提供辅助信息。对于癫痫术前评估，任务态 fMRI 也可用于语言优势半球侧化及部分功能区定位。其核心医学问题是尽可能充分处理病灶，同时降低损伤关键功能网络的风险\cite{fmriSilva2018,fmriLakhani2023,fmriPasquini2023}。
+
+然而，fMRI 不能简单替代直接皮层电刺激（direct cortical stimulation，DCS）或术中神经电生理监测。临床研究中 fMRI 与 DCS 的一致程度会受到任务设计、患者配合、统计阈值、病灶位置及局部血管反应影响。尤其在高级语言功能定位中，影像激活与功能必需区之间并非完全等价。脑肿瘤及其周围水肿、血管生成和局部血流改变还可能造成神经血管耦合异常（neurovascular uncoupling），使真实存在的神经活动未能产生典型 BOLD 响应，形成假阴性结果。因此，术前 fMRI 更适合作为多模态评估和术中验证的组成部分，而不是孤立的手术决策依据\cite{fmriSilva2018,fmriLakhani2023,fmriPasquini2023}。
+
+\subsubsection{脑卒中、脑损伤与神经康复}
+
+脑卒中及其他脑损伤会破坏局部组织及其远距离连接，临床表现不仅取决于病灶体积，也与剩余网络的功能状态、代偿能力及后续可塑性有关。任务态 fMRI 可观察患者执行运动、感觉或认知任务时的脑区募集模式；静息态 fMRI 则可在不要求患者完成复杂任务的情况下，分析不同脑区 BOLD 低频波动之间的同步关系，进而估计功能连接网络。通过纵向扫描，研究者可以考察康复过程中同侧半球、对侧半球及远距离网络的功能重组，并探索这些变化与运动或认知量表改善之间的联系\cite{fmriCrofts2020,fmriCassidy2022}。
+
+需要注意，卒中本身会改变脑血流、血管反应性和神经血管耦合，因此 BOLD 幅度的变化不一定完全来自神经活动重组。尤其在急性或亚急性期，单纯将 BOLD 激活增强解释为“功能恢复更好”并不严谨；应当与结构影像、脑灌注、临床行为指标和随访结果联合分析。由此，fMRI 在卒中康复中的重要价值目前更多体现在理解脑网络重组机制及探索潜在影像生物标志物，而不是独立替代临床功能评估\cite{fmriCrofts2020,fmriHillman2014}。
+
+\subsubsection{神经精神疾病与认知功能研究}
+
+在抑郁障碍、焦虑障碍、精神分裂症及其他神经精神疾病研究中，fMRI 可用于考察情绪加工、奖赏、认知控制、记忆和社会认知等任务对应的脑区活动与网络连接变化。通过任务态和静息态分析，可以从局部响应与大尺度网络两个层面研究疾病相关的脑功能差异，并探索治疗前后变化、药物反应或心理干预相关的影像指标\cite{fmriLee2024,fmriAmemiya2024}。
+
+不过，精神疾病往往具有显著的临床异质性，单个脑区的激活差异通常不足以直接完成个体诊断。将 fMRI 发展为稳定的个体级诊断或预后工具，还需要解决跨扫描仪、跨中心、跨任务的标准化问题，并通过独立队列和前瞻性研究验证模型的泛化能力。当前更合理的定位是将其作为理解病理机制、识别亚型和探索疗效标志物的研究工具，而不是脱离临床评估的单项诊断检查\cite{fmriLee2024,fmriGordon2017}。
+
+\subsection{总结}
+\label{subsec:fmri_principles_experiment_link}
+
+本实验采用 3.0 T GRE-EPI 采集左右视野交替刺激期间的 BOLD 时间序列，其物理基础是神经活动引起的神经血管耦合改变，进而调制局部脱氧血红蛋白含量和 $T_2^*$ 加权信号。实验设计采用 30 s 区块持续呈现 Left 和 Right 条件，并重复 5 个周期；在保持中央注视的前提下，左右视野输入主要投射至对侧视觉皮层，因此可通过比较双侧视觉区域的 BOLD 响应及 Left/Right 条件差异，初步研究视觉通路的功能侧化。
+
+数据预处理分别处理时间采样差异、头部运动、功能像与结构像的空间对应关系及个体脑形态差异；GLM 则将预先定义的刺激时序与标准 HRF 卷积，构建任务预测回归量，并将头动参数作为混杂变量纳入模型。最终的 T 对比和 FWE 校正用于判断观察到的体素信号变化是否具有统计学证据。由此，整个实验的逻辑可概括为图\ref{fig:review_logic_chain}。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig/review/analysis_logic_chain.png}
+  \caption{从神经活动假设到可检验统计证据的推理链。任务设计把假设转化为可操作的刺激时序；BOLD 物理测量将血流动力学变化转化为可观测信号；预处理与 GLM 把时间序列映射为参数估计；统计对比与多重比较校正给出统计证据；最终结果仍需回到实验设计与生理机制中解释。}
+  \label{fig:review_logic_chain}
+\end{figure}
+
+在结果解释时，应始终保留 BOLD 的间接性：显著激活表示实测信号与所设定任务模型之间存在统计关联，并不单独证明某脑区是完成该功能的唯一必要结构，也不直接给出神经元放电或绝对脑代谢量。本实验为单被试、单次扫描的初步任务态分析，适合检验数据处理流程、观察该被试的条件差异并展示 BOLD 时间响应；若要回答群体层面的神经科学或临床问题，还需要增加被试数量、独立重复扫描、行为表现记录及更完整的生理质量控制。
 
 \section{实验设计与数据采集}
 
@@ -89,38 +389,39 @@
 
 影像数据由 Siemens 3.0 T Prisma 磁共振扫描仪采集。功能像采用梯度回波平面回波成像（gradient-echo echo-planar imaging，GRE-EPI）序列，主要采集参数见表\ref{tab:acq}。结构像采用三维 MPRAGE T1 加权序列，用于组织分割、功能像配准及空间标准化。
 
-\begin{table}[htbp]
-\centering
-\caption{磁共振数据采集参数}
-\label{tab:acq}
-\begin{tabularx}{0.88\textwidth}{>{\raggedright\arraybackslash}p{4.0cm}X}
-\toprule
-参数 & 实际设置或记录 \\
-\midrule
-扫描仪 & Siemens Prisma，3.0 T \\
-功能像序列 & GRE-EPI BOLD \\
+\begin{paramtable}{磁共振数据采集参数}{tab:acq}{实际设置或记录}
+扫描仪 & Siemens MAGNETOM Prisma，3.0 T（软件版本 syngo MR XA30） \\
+功能像序列 & GRE-EPI（\texttt{ep2d\_bold\_3mm\_task}，2D 采集） \\
 TR & 2000 ms \\
 TE & 30 ms \\
 Flip angle & 90$^\circ$ \\
 矩阵 & $64\times64$ \\
+FOV & $192\times192$ mm（相位视野 100\%） \\
 层数 & 33 \\
-层厚 & 3 mm \\
+层厚 / 层间距 & 3 mm / 3 mm（无间隔） \\
+相位编码方向 & $j-$（前后方向 AP；DICOM 中为 COL） \\
+部分傅里叶 & 0.75（相位方向，PFP） \\
+并行采集 & 无（R = 1） \\
+回波链长度 / 带宽 & 48 / 2367 Hz/pixel \\
+回波间距 / 总读出时间 & 0.49 ms / 30.87 ms \\
+接收线圈 & HeadNeck\_20 \\
 原始功能像数量 & 156 volumes \\
-功能像采集总时长 & 312 s \\
-结构像序列 & 3D MPRAGE T1-weighted \\
-结构像空间分辨率 & 约 1 mm（以原始序列记录为准）\\
-其他采集参数 & \todo{补充 FOV、层间距、相位编码方向及 T1 序列参数（如需）} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+功能像采集总时长 & 312 s（156 volumes $\times$ TR = 2 s） \\
+结构像序列 & 3D MPRAGE（\texttt{t1\_mprage\_sag\_p2}） \\
+结构像空间分辨率 & 1 mm 各向同性（采集矩阵 $256\times248$，192 层） \\
+结构像 TR / TE / TI & 2300 ms / 2.98 ms / 900 ms \\
+结构像 Flip angle & 9$^\circ$ \\
+结构像并行采集 & GRAPPA（面内加速因子 2） \\
+结构像采集时长 & 约 310 s（AcquisitionDuration 309.6 s） \\
+\end{paramtable}
 
-上述 GRE-EPI 参数用于获得任务期间的快速动态 BOLD 信号；T1 加权结构像提供较高空间分辨率的解剖信息，便于后续进行组织分割和功能-结构配准。建议最终提交前根据 DICOM 头信息或扫描协议核对完整参数，避免仅依据序列名称补写未记录的信息。
+表\ref{tab:acq}中的参数取自 dcm2niix 由 DICOM 头信息导出的 JSON 元数据文件，并与扫描记录一致。本实验未采集反向相位编码数据或 field map，故未进行 EPI 几何畸变校正，这一点在解释枕叶等靠近颅底区域的结果时需加以考虑。
 
-\figslot{01_acquisition.png}{0.88\textwidth}{45mm}{扫描序列及原始影像示例}{建议放入扫描协议截图、原始 BOLD 影像和 T1 结构像示例。}
+
 
 \subsection{视觉刺激任务范式}
 
-原始功能像包含 12 s 的初始 dummy period，随后进入正式任务。正式任务由 5 个连续循环组成，每个循环先呈现 Left 条件 30 s，再呈现 Right 条件 30 s。正式任务持续 300 s，与 TR = 2 s 对应 150 个 volume。各条件 onset 均以去除 dummy volumes 后的第一个 volume 所对应的任务起始时刻为 $t=0$。
+原始功能像包含初始 dummy period，随后进入正式任务。正式任务由重复的 Left/Right 交替循环组成，各条件的 onset 与 duration 见表\ref{tab:task}；两条件连续交替，未设置独立的静息（rest）或 fixation 区块。各条件 onset 均以去除 dummy volumes 后的任务起点为 $t=0$。
 
 \begin{table}[htbp]
 \centering
@@ -144,65 +445,51 @@ Flip angle & 90$^\circ$ \\
 \end{tabular}
 \end{table}
 
-\figslot{02_task_timeline.png}{0.92\textwidth}{40mm}{左右视野视觉刺激任务时间线}{建议放入最终确认的实验范式示意图，标明 12 s dummy、5 个 Left/Right 循环及每个区块 30 s。}
-
-\subsection{实验设计特点}
-
-正式扫描阶段中 Left 与 Right 区块连续交替，未设置独立的静息（rest）或 fixation 区块。因此，一级 GLM 中的 baseline 是模型中的隐式基线，并非实验中单独采集的静息态数据。初始 12 s 为 dummy period，主要用于磁化状态趋于稳定，不作为静息条件纳入统计模型。该设计特点在解释条件相对于 baseline 的结果时需要特别注意。
-
 \section{数据整理与预处理}
+
+本实验的预处理、统计建模与结果查看均在 SPM12（版本 7771，运行于 MATLAB 环境）中完成；dummy volume 的截取与合并、头动曲线绘制、ROI 平均时间序列及周期平均则使用自编 MATLAB 脚本完成。SPM12 的主界面与版本信息如图\ref{fig:fig/open_spm.png}所示。以下各小节依次说明每一步的实际参数、操作与质量控制结果。
+
+\figslot{fig/open_spm.png}{0.8\textwidth}{50mm}{SPM12 软件界面（主菜单与版本信息）}{SPM12 主菜单与欢迎窗口。}
 
 \subsection{DICOM 转换与 dummy volume 去除}
 
-首先将扫描获得的 DICOM 数据转换为 NIfTI 格式，分别整理 BOLD 4D 功能像和 3D T1 结构像。随后根据实验范式去除功能像最开始的 6 个 volume（$6\times2=12$ s），保留原始 volume 7--156，即 150 个 volume 作为正式分析数据。该处理使 GLM 的时间零点与第一个正式刺激区块起点对应。
+首先在 Windows PowerShell 中调用 dcm2niix（版本 v1.0.20261029）将扫描获得的 DICOM 数据转换为 NIfTI 格式，分别得到 BOLD 4D 功能像与 T1 3D 结构像，并同时生成记录采集参数的 JSON 元数据文件（表\ref{tab:acq}即依据该文件整理得到）。转换与去除设置见表\ref{tab:dicom}，dcm2niix 的命令行输出见图\ref{fig:fig/dcm2niix.png}。
 
-\param{输入}{原始 4D BOLD：156 volumes；T1：3D MPRAGE。}
-\param{输出}{正式分析 BOLD：150 volumes；T1 结构像保持 3D。}
-\param{转换软件}{\todo{填写 DICOM 转 NIfTI 所用软件及版本，如 dcm2niix、MRIcroGL 或其他工具。}}
+随后根据实验范式去除功能像最开始的 dummy volumes：在 MATLAB 中调用 SPM 的 \texttt{spm\_file\_split} 将原始 volume 拆分为单个 3D 文件，再用 \texttt{spm\_file\_merge} 将正式分析 volume 合并为 4D 文件 \texttt{BOLD\_trim150.nii}，具体设置见表\ref{tab:dicom}。该处理使 GLM 的时间零点与第一个正式刺激区块起点对应。为便于书写，下文在不产生歧义时使用简写指代文件名：如 \texttt{raBOLD.nii} 即 \texttt{raBOLD\_trim150.nii}，\texttt{s4wraBOLD.nii} 即 \texttt{s4wraBOLD\_trim150.nii}，\texttt{c1T1.nii} 即组织分割生成的 \texttt{c1BOLD\_T1\_...\_26.nii}，其余依此类推。
 
-\figslot{03_dicom_conversion.png}{0.88\textwidth}{42mm}{DICOM 数据转换为 NIfTI 的过程}{建议放入转换前后的文件列表或转换软件界面截图。}
-\figslot{04_dummy_removal.png}{0.88\textwidth}{42mm}{原始 156 volumes 与保留 150 volumes 的核对}{建议放入去除前后 volume 数量检查截图。}
+\begin{paramtable}{DICOM 转换与 dummy volume 去除设置}{tab:dicom}{实际设置}
+输入 & 原始 4D BOLD：156 volumes（\texttt{BOLD\_T1\_ep2d\_bold\_3mm\_task\_20261208133437\_27.nii}）；T1：3D MPRAGE（\texttt{...\_26.nii}） \\
+转换软件 & dcm2niix v1.0.20261029（同时生成同名 JSON 元数据文件） \\
+Dummy volume 去除 & 去除前 6 个 volume（12 s），将第 7--156 个 volume 合并为 4D 文件 \\
+输出 & 正式分析 BOLD：150 volumes（\texttt{BOLD\_trim150.nii}）；T1 结构像保持 3D \\
+维度核对 & 原始 BOLD：$64\times64\times33\times156$；去除 dummy 后：$64\times64\times33\times150$；T1：$256\times256\times192$ \\
+\end{paramtable}
+
+\figslot{fig/dcm2niix.png}{\textwidth}{42mm}{DICOM 转 NIfTI：dcm2niix 命令行输出}{dcm2niix 将 T1 与 BOLD 两个 series 转换为 NIfTI，并输出各序列的体素维度。}
 
 \subsection{Slice Timing Correction}
 
-由于 EPI 每个 volume 的不同切片并非在完全相同的时刻采集，首先对 150-volume BOLD 数据进行层间时间校正，将各切片信号插值到同一参考采集时刻。SPM 的 Slice Timing 模块要求依据实际采集顺序和参考层进行校正；GLM 中的 microtime 参数应与 Slice Timing 的参考时刻保持一致\cite{SPM_SliceTiming,SPM_Microtime}。
+对去除 dummy 后的 BOLD 数据执行 SPM Slice Timing，将各切片信号插值到同一参考采集时刻。Slice Timing 按实际采集顺序和参考层进行校正；GLM 中的 microtime 参数应与该参考时刻保持一致。参数设置见表\ref{tab:slicetime}\cite{SPM_SliceTiming,SPM_Microtime}。
 
-\begin{table}[htbp]
-\centering
-\caption{Slice Timing 参数}
-\label{tab:slicetime}
-\begin{tabularx}{0.9\textwidth}{p{4.3cm}X}
-\toprule
-参数 & 实际设置 \\
-\midrule
+\begin{paramtable}{Slice Timing 参数}{tab:slicetime}{实际设置}
 Number of slices & 33 \\
 TR & 2.00 s \\
-TA & 1.92 s（实际输入值，提交前须按 DICOM/JSON 时间信息复核） \\
-Slice order & \texttt{[1:2:33 2:2:32]}，即奇数层后偶数层的交错顺序 \\
-Reference slice & 33 \\
+TA & 1.92 s（由 dcm2niix 输出的 SliceTiming 数组核实） \\
+Slice order & \texttt{[1:2:33 2:2:32]}，即奇数层（1,3,\ldots,33）先采、偶数层（2,4,\ldots,32）后采的奇偶交错顺序 \\
+Slice order 输入格式 & 1$\times$33 数组 \\
+Reference slice & 33（对应采集时刻 0.96 s，恰为 TR 的一半） \\
 输出前缀 & \texttt{a} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{paramtable}
 
-选择 33 个切片作为 microtime resolution 的依据是使 GLM 的时间采样网格与切片采集层数对应；参考层 33 在上述交错采集顺序中对应第 17 个时间采集位置，因此后续模型设为 $T=33$、$T_0=17$。需要强调，Slice Timing 的层序必须以扫描仪实际采集信息为准，而不能仅凭常见的交错采集方式推断。
+Microtime resolution 取与切片层数相同的数值，使 GLM 的时间采样网格与切片采集层数对应；Microtime onset 则取参考层在交错采集顺序中的时间位置，具体取值在后续一级 GLM 参数设置中给出。
 
-\textbf{参数复核提示：}SPM 手册给出的连续切片采集常用估算为 $TA=TR-TR/N$。若 33 层均匀分布于 TR 内，则 $TA=2-2/33\approx1.939$ s。当前记录的实际输入值为 1.92 s；该值可能与扫描序列的实际采集时间定义有关，但应在最终定稿前用 DICOM/JSON 的 slice timing 信息核对，不能直接将估算值替换为实际参数\cite{SPM_SliceTimingManual}。
-
-\figslot{05_slice_timing.png}{0.9\textwidth}{45mm}{Slice Timing 参数设置及校正结果}{建议放入 SPM Slice Timing Batch 参数截图及校正后文件名。}
+\textbf{TA 与层序核对：}dcm2niix 导出的 JSON 中 \texttt{SliceTiming} 数组给出各层相对 volume 起点的采集时刻。该数组的最小值与最大值之差（末层采集时刻）与表\ref{tab:slicetime}所列 TA 一致，相邻层间隔恒定；奇数层、偶数层的采集时段及参考层的采集时刻亦与表中 Slice order 和 Reference slice 相符，由此确定的 $T_0$ 与参考层位置一致\cite{SPM_SliceTimingManual}。
 
 \subsection{Realignment：头动校正}
 
-Slice Timing 后，对整个 150-volume 功能像时间序列执行 Realign (Estimate \& Reslice)，估计各 volume 相对于参考图像的六自由度刚体变换，并将图像重采样到统一空间。头动校正可减少被试头部运动造成的时间序列错位；同时输出的六个运动参数用于一级 GLM 中的混杂回归量\cite{SPM_Realignment}。
+Slice Timing 后，对整个功能像时间序列执行 Realign (Estimate \& Reslice)，估计各 volume 相对于参考图像的六自由度刚体变换，并将图像重采样到统一空间。该步骤同时输出六个运动参数，用于一级 GLM 中的混杂回归量。参数设置见表\ref{tab:realign}\cite{SPM_Realignment}。
 
-\begin{table}[htbp]
-\centering
-\caption{Realignment 参数}
-\label{tab:realign}
-\begin{tabularx}{0.9\textwidth}{p{4.3cm}X}
-\toprule
-参数 & 实际设置 \\
-\midrule
+\begin{paramtable}{Realignment 参数}{tab:realign}{实际设置}
 模块 & Estimate \& Reslice \\
 Quality & 0.90 \\
 Separation & 4 mm \\
@@ -211,92 +498,86 @@ Register to mean & Yes \\
 Reslice interpolation & 4th Degree B-Spline \\
 Wrap & None \\
 Masking & Yes \\
-输出 & \texttt{raBOLD.nii}、\texttt{meanBOLD.nii}、\texttt{rp\_aBOLD.txt} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+输出 & \texttt{raBOLD\_trim150.nii}、\texttt{meanaBOLD\_trim150.nii}、\texttt{rp\_aBOLD\_trim150.txt} \\
+\end{paramtable}
 
-Quality 控制参数估计精度与计算效率之间的权衡；Separation 和估计阶段平滑参数用于控制图像采样和匹配过程。重采样使用较高阶 B-spline 插值以减少插值误差。头动文件包含 150 行、6 列参数，前三列为平移，后三列为旋转，随后作为 GLM 的 nuisance regressors。
+Quality 控制参数估计精度与计算效率之间的权衡；Separation 和估计阶段平滑参数用于控制图像采样和匹配过程。重采样使用较高阶 B-spline 插值以减少插值误差。头动文件包含 150 行、6 列参数，前三列为平移（x、y、z，单位 mm），后三列为旋转（pitch、roll、yaw，单位 rad），随后作为 GLM 的 nuisance regressors。对最终使用的 \texttt{rp\_aBOLD\_trim150.txt} 进行统计：平移参数的最大绝对值分别为 x 0.21 mm、y 0.21 mm、z 0.23 mm，旋转参数的最大绝对值分别为 0.27$^\circ$、0.31$^\circ$、0.36$^\circ$，头动幅度较小。六个运动参数随 volume 的变化曲线见图\ref{fig:fig/processed/realign_result.png}。
 
-\figslot{06_realign_parameters.png}{0.9\textwidth}{45mm}{头动校正参数及 SPM 头动估计结果}{建议放入 Realign Batch 参数窗口和头动曲线截图。}
-\figslot{07_motion_parameters.png}{0.9\textwidth}{42mm}{六个头动参数随时间变化}{建议放入 rp\_aBOLD.txt 对应的平移及旋转参数曲线。}
+\figslot{fig/processed/realign_result.png}{\textwidth}{50mm}{Realignment 估计结果：平移与旋转参数曲线}{左：x、y、z 平移（translation，mm）随 image 的变化；右：pitch、roll、yaw 旋转（rotation，degree）随 image 的变化。}
 
 \subsection{Coregistration：结构像与功能像配准}
 
-以头动校正得到的平均功能像 \texttt{meanBOLD.nii} 作为 Reference，将 T1 结构像作为 Source，执行 Coregister (Estimate)。该步骤估计结构像与功能像之间的空间变换，使结构像解剖位置与功能像相互对齐，为后续组织分割及标准化提供统一的个体空间基础\cite{SPM_Coregistration}。本实验采用 Estimate，不对 T1 进行额外重采样。
+以头动校正得到的平均功能像 \texttt{meanaBOLD\_trim150.nii} 作为 Reference，将 T1 结构像作为 Source，执行 Coregister (Estimate)，估计结构像与功能像之间的空间变换，为后续组织分割及标准化提供统一的个体空间基础。本实验仅执行 Estimate，不对 T1 额外重采样。参数设置见表\ref{tab:coreg}；配准结果与联合直方图见图\ref{fig:fig/coreg_result.png}，平均 EPI 与 T1 的正交三视图配准检查见图\ref{fig:fig/processed/coreg_check.png}\cite{SPM_Coregistration}。
 
-\param{Reference}{\texttt{meanBOLD.nii}。}
-\param{Source}{原始 3D T1 MPRAGE。}
-\param{Other images}{未额外指定。}
-\param{输出}{配准后的 T1 空间信息（由图像头信息记录）。}
+\begin{paramtable}{Coregistration 参数}{tab:coreg}{实际设置}
+Reference & \texttt{meanaBOLD\_trim150.nii}（头动校正生成的平均功能像） \\
+Source & 原始 3D T1 MPRAGE \\
+Other images & 未额外指定 \\
+Objective function & Normalised Mutual Information \\
+Separation & [4 2] mm \\
+Histogram smoothing & [7 7] \\
+Tolerances & 1$\times$12 double（SPM 默认） \\
+估计方式 & Estimate only（不对 T1 额外重采样） \\
+输出 & 配准后的 T1 空间信息（由图像头信息记录） \\
+\end{paramtable}
 
-\figslot{08_coregistration.png}{0.9\textwidth}{48mm}{平均 EPI 与 T1 结构像配准检查}{建议放入 SPM Check Registration 中 EPI/T1 配准结果。}
+\figslot{fig/coreg_result.png}{\textwidth}{95mm}{Coregistration 的归一化互信息配准结果}{上：Normalised Mutual Information Coregistration 标题与仿射变换参数；中部：Original Joint Histogram（左）与 Final Joint Histogram（右）；下部：配准后 EPI（左）与 T1 结构像（右）的正交三视图。}
+\figslot{fig/processed/coreg_check.png}{0.95\textwidth}{52mm}{Check Registration：平均 EPI 与 T1 结构像的配准检查}{左：平均 EPI 的冠状位、矢状位与横断位三视图；右：T1 结构像的冠状位、矢状位与横断位三视图。两组图像在正交视图中解剖轮廓对齐。}
 
 \subsection{Segmentation：T1 组织分割}
 
-对完成 Coregistration 的 T1 结构像执行 SPM Segment。SPM 的 unified segmentation 将组织分类、偏置场校正和非线性空间配准纳入统一概率框架，可获得灰质、白质、脑脊液等组织概率图及空间变换信息\cite{Ashburner2005}。
+对完成 Coregistration 的 T1 结构像执行 SPM Segment（unified segmentation），参数设置见表\ref{tab:segment}\cite{Ashburner2005}。
 
-\begin{table}[htbp]
-\centering
-\caption{Segmentation 主要设置}
-\label{tab:segment}
-\begin{tabularx}{0.9\textwidth}{p{4.3cm}X}
-\toprule
-参数 & 实际设置 \\
-\midrule
-组织概率模板 & SPM 默认 TPM（6 个 tissue classes） \\
-GM/WM/CSF native-space outputs & 保存（native space = 1） \\
-DARTEL-imported outputs & 不保存（= 0） \\
-Bias-corrected image & 保存 \\
-Deformation field & 保存 Forward deformation field \\
+\begin{paramtable}{Segmentation 主要设置}{tab:segment}{实际设置}
+组织概率模板 & SPM 默认 \texttt{TPM.nii}（6 个 tissue classes），每个组织 Num Gaussians = 1 \\
+偏置场校正 & Bias regularisation：light regularisation (0.001)；Bias FWHM：60 mm cutoff；Save Bias Corrected：保存 \\
+Native-space outputs & GM/WM/CSF（c1、c2、c3）保存；其余组织设为 None \\
+Deformation field & 保存 Forward deformation field（\texttt{y\_T1.nii}） \\
+Sampling distance & 3 mm \\
 主要输出 & \texttt{mT1.nii}、\texttt{c1T1.nii}、\texttt{c2T1.nii}、\texttt{c3T1.nii}、\texttt{y\_T1.nii} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{paramtable}
 
-保存偏置场校正后的 T1 图像，便于后续结构像标准化与显示；Forward deformation field 用于将个体空间影像映射到标准空间。
+分割得到的灰质、白质与脑脊液概率图见图\ref{fig:fig/processed/seg_check.png}。
 
-\figslot{09_segmentation.png}{0.9\textwidth}{48mm}{T1 组织分割结果}{建议放入灰质、白质、脑脊液组织概率图以及 Segment 参数截图。}
+\figslot{fig/processed/seg_check.png}{\textwidth}{50mm}{T1 组织分割结果检查}{左：T1 结构像；中左：灰质概率图（c1）；中右：白质概率图（c2）；右：脑脊液概率图（c3）。每组均为冠状位、矢状位与横断位三视图。}
 
 \subsection{Normalization：空间标准化}
 
-使用 Segmentation 得到的 Forward deformation field（\texttt{y\_T1.nii}），将头动校正后的 BOLD 功能像及偏置场校正后的 T1 结构像写入 MNI 标准空间。空间标准化使个体影像具有统一的坐标框架，便于进行标准空间下的激活定位和跨个体比较；本实验为单被试分析，标准化主要用于标准坐标报告及解剖可视化\cite{SPM_Normalisation,Ashburner2005}。
+使用 Segmentation 得到的 Forward deformation field（\texttt{y\_T1.nii}），将头动校正后的 BOLD 功能像及偏置场校正后的 T1 结构像写入 MNI 标准空间；本实验为单被试分析，标准化主要用于标准坐标报告及解剖可视化。参数设置见表\ref{tab:normalise}\cite{SPM_Normalisation,Ashburner2005}。
 
-\begin{table}[htbp]
-\centering
-\caption{Normalization Write 参数}
-\label{tab:normalise}
-\begin{tabularx}{0.9\textwidth}{p{4.3cm}X}
-\toprule
-参数 & 实际设置 \\
-\midrule
+\begin{paramtable}{Normalization Write 参数}{tab:normalise}{实际设置}
 Deformation field & \texttt{y\_T1.nii}（Forward） \\
-Images to write & \texttt{raBOLD.nii}、\texttt{mT1.nii} \\
+Images to write & \texttt{raBOLD\_trim150.nii}、\texttt{mT1.nii} \\
 Bounding box & SPM 默认 MNI bounding box \\
-Voxel size & $[3,3,3]$ mm \\
+Voxel size & $[3,3,3]$ mm（BOLD 与 T1 均写入 3 mm 网格） \\
 Interpolation & 4th Degree B-Spline \\
-输出 & \texttt{wraBOLD.nii}、\texttt{wmT1.nii} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+文件名前缀 & \texttt{w} \\
+输出 & \texttt{wraBOLD\_trim150.nii}、\texttt{wmT1.nii} \\
+\end{paramtable}
 
-将标准化体素大小设为 3 mm，与原始功能像约 3 mm 的空间分辨率相匹配，避免无必要地将功能像重采样至远高于原始采集分辨率的网格。
+标准化体素大小与原始功能像的空间分辨率相匹配，避免无必要地将功能像重采样至远高于原始采集分辨率的网格。标准化后功能像的空间维度为 $53\times63\times52\times150$，T1 结构像为 $53\times63\times52$。标准化后标准空间 T1 与 EPI 的三视图检查见图\ref{fig:fig/processed/norm_check.png}。
 
-\figslot{10_normalisation.png}{0.9\textwidth}{48mm}{功能像及 T1 标准化结果}{建议放入 Normalise Write 参数和标准化后 T1/BOLD 的 Check Reg 截图。}
+\figslot{fig/processed/norm_check.png}{0.95\textwidth}{52mm}{标准化结果检查}{左：标准空间 T1 结构像的冠状位、矢状位与横断位三视图；右：标准空间 EPI 的对应三视图。两者位于同一 MNI 坐标框架。}
 
 \subsection{Smoothing：空间平滑}
 
-对标准化后的 BOLD 数据 \texttt{wraBOLD.nii} 进行三维高斯平滑，平滑核 FWHM 设为 $4\times4\times4$ mm，输出为 \texttt{s4wraBOLD.nii}。空间平滑通过邻域加权平均提高局部信噪比，并有助于减轻个体解剖差异对体素水平统计的影响；但平滑也会降低空间分辨率，因此平滑核应结合原始体素大小与关注脑区尺度进行选择\cite{SPM_Smoothing}。本实验采用 4 mm 核，低于常见的约 2 倍体素尺寸经验值，以相对保守地平衡信噪比改善与空间细节保留。
+对标准化后的 BOLD 数据 \texttt{wraBOLD.nii} 进行三维高斯平滑，参数设置见表\ref{tab:smooth}\cite{SPM_Smoothing}。最终核宽低于常见的约 2 倍体素尺寸经验值，以相对保守地平衡信噪比改善与空间细节保留；分析中曾比较更宽核的效果，因目视过于模糊而改用最终核宽，并从 \texttt{wraBOLD} 重新执行平滑。平滑前后及不同核宽的效果比较见图\ref{fig:fig/processed/smooth_check.png}与图\ref{fig:fig/processed/smooth_optim.png}。
 
-\param{输入}{\texttt{wraBOLD.nii}。}
-\param{FWHM}{$[4,4,4]$ mm。}
-\param{输出}{\texttt{s4wraBOLD.nii}，共 150 volumes。}
+\begin{paramtable}{Smoothing 参数}{tab:smooth}{实际设置}
+输入 & \texttt{wraBOLD\_trim150.nii} \\
+FWHM & $[4,4,4]$ mm \\
+Data type & SAME \\
+文件名前缀 & \texttt{s} \\
+输出 & \texttt{s4wraBOLD\_trim150.nii}，共 150 volumes \\
+核宽比较 & 曾以 6 mm FWHM 试平滑，因目视过于模糊改用 4 mm 核并重新平滑 \\
+\end{paramtable}
 
-\figslot{11_smoothing.png}{0.9\textwidth}{45mm}{空间平滑参数及平滑前后示例}{建议放入 Smooth 参数界面及平滑前后局部图像对比。}
+\figslot{fig/processed/smooth_check.png}{0.95\textwidth}{52mm}{平滑前后 EPI 图像的正交视图检查}{左：平滑前 wraBOLD 的冠状位、矢状位与横断位三视图；右：4 mm FWHM 平滑后 s4wraBOLD 的对应三视图。}
+\figslot{fig/processed/smooth_optim.png}{\textwidth}{50mm}{不同平滑条件下的图像效果比较}{左：未平滑 wraBOLD；中：6 mm FWHM 平滑；右：4 mm FWHM 平滑（最终采用）。每组均为冠状位、矢状位与横断位三视图。}
 
 \subsection{预处理流程汇总}
 
-本实验最终用于一级 GLM 的功能像为标准化并平滑后的 \texttt{s4wraBOLD.nii}；配准与解剖显示使用标准化 T1 \texttt{wmT1.nii}。ROI 平均时间序列则使用标准化但未平滑的 \texttt{wraBOLD.nii}，以减少空间平滑造成的相邻体素信号混合。
+本实验最终用于一级 GLM 的功能像为标准化并平滑后的 \texttt{s4wraBOLD.nii}；配准与解剖显示使用标准化 T1 \texttt{wmT1.nii}。ROI 平均时间序列则使用标准化但未平滑的 \texttt{wraBOLD.nii}，以减少空间平滑造成的相邻体素信号混合。整个预处理流程及数据流向见图\ref{fig:preprocessing-flow}。
 
 \begin{figure}[htbp]
 \centering
@@ -316,25 +597,11 @@ $\downarrow$\\[0.3em]
 
 \section{一级 GLM 统计模型}
 
-\subsection{模型形式}
-
-使用 SPM 建立单被试一级 GLM。对每个体素的时间序列，可将模型表示为
-\begin{equation}
-\bm y = \bm X\bm\beta + \bm\varepsilon,
-\label{eq:glm}
-\end{equation}
-其中 $\bm y$ 为该体素的 BOLD 时间序列，$\bm X$ 为设计矩阵，$\bm\beta$ 为待估计回归系数，$\bm\varepsilon$ 为误差项。设计矩阵包含 Left、Right 两个刺激条件回归量、6 个头动参数以及常数项。该 GLM 框架能够在同一模型中估计实验条件效应并通过线性 contrast 检验预先定义的假设\cite{Friston1994}。
-
 \subsection{模型时序与回归量设置}
 
-\begin{table}[htbp]
-\centering
-\caption{一级 GLM 主要参数}
-\label{tab:glm}
-\begin{tabularx}{0.9\textwidth}{p{4.2cm}X}
-\toprule
-参数 & 实际设置 \\
-\midrule
+使用 SPM12 建立单被试一级 GLM，模型形式见式\eqref{eq:fmri_glm_matrix}；具体参数设置见表\ref{tab:glm}。
+
+\begin{paramtable}{一级 GLM 主要参数}{tab:glm}{实际设置}
 输入影像 & \texttt{s4wraBOLD.nii}，150 volumes \\
 Timing units & Seconds \\
 Interscan interval（TR） & 2 s \\
@@ -342,128 +609,380 @@ Microtime resolution（T） & 33 \\
 Microtime onset（T0） & 17 \\
 Basis function & Canonical HRF \\
 Time/dispersion derivatives & 不添加 \\
+Conditions & Left、Right（onset 与 duration 见表\ref{tab:task}） \\
+时间/参数调制 & 未加入 \\
+Volterra 展开 & 一阶 \\
 High-pass filter & 128 s \\
 Serial correlations & AR(1) \\
 Global normalization & None \\
 Explicit mask & None \\
 Multiple regressors & \texttt{rp\_aBOLD.txt}（150 行，6 列） \\
-\bottomrule
-\end{tabularx}
-\end{table}
+模型文件 & \texttt{SPM.mat}（由模型定义步骤生成） \\
+Model estimation & Classical（ReML） \\
+Write residuals & No \\
+\end{paramtable}
 
-模型中 Left 和 Right 条件分别采用表\ref{tab:task}所列 onset 与 duration。由于已在 Slice Timing 中以第 33 层作为参考层，并且该层在所设置的交错采集顺序中为第 17 个时间采集层，因此将 $T=33$、$T_0=17$，使 SPM 对刺激回归量的微时间采样与层间时间校正参考时刻相匹配\cite{SPM_Microtime,SPM_SliceTimingTutorial}。
+Left 与 Right 条件的 onset 与 duration 取自表\ref{tab:task}。微时间参数与 Slice Timing 的参考层对应，条件与回归量设置见表\ref{tab:glm}\cite{SPM_Microtime,SPM_SliceTimingTutorial}。
 
-采用 Canonical HRF 将刺激区块时序卷积为预期 BOLD 响应。该模型简洁、参数可解释，适合本实验的区块设计；未加入时间和色散导数，以保持模型结构相对简单\cite{SPM_HRF,Boynton1996}。将六个头动参数作为额外回归量，是为了控制与任务效应无关的运动相关方差\cite{SPM_Realignment,SPM_FirstLevel}。
+模型采用 Canonical HRF，不加入时间与色散导数，以保持模型结构简单；六个头动参数作为混杂回归量纳入模型\cite{SPM_Realignment,SPM_FirstLevel}。高通滤波、AR(1) 与模型估计设置见表\ref{tab:glm}\cite{SPM_Highpass,SPM_AR1}。一级 GLM 设计矩阵见图\ref{fig:fig/GLM_setting.png}。
 
-高通滤波截止周期设置为 128 s，用于去除缓慢的低频信号漂移；SPM 的 128 s 是常见默认值，但仍应检查滤波后设计矩阵是否保留实验相关方差。AR(1) 用于近似处理 fMRI 时间序列中的一阶自相关，并在参数估计及统计推断时校正非球形误差结构\cite{SPM_Highpass,SPM_AR1}。
-
-\textbf{模型解释限制：}正式扫描的 300 s 内 Left 与 Right 连续交替，缺少独立 Rest 区块。因此，模型中的 implicit baseline 不能等同于独立采集的静息态。两个条件的共同持续任务成分与扫描常数项、缓慢漂移之间可能存在较强耦合；128 s 高通滤波也可能影响非常缓慢的共同成分。因此，条件间差异对比与条件相对隐式基线的对比应分别解释，不能将后者表述为任务相对于实测静息态的变化。
-
-\figslot{12_design_matrix.png}{0.9\textwidth}{48mm}{SPM 一级 GLM 设计矩阵}{建议放入 SPM.xX 设计矩阵截图，显示 Left、Right、六个头动回归量及常数项。}
+\figslot{fig/GLM_setting.png}{\textwidth}{95mm}{一级 GLM 设计矩阵}{一级 GLM 设计矩阵：150 个 volume、9 列回归量（Left、Right、6 个头动参数 R1--R6 及常数项）；下方给出参数可估计性与设计描述（Canonical HRF，Interscan interval 2.00 s，High-pass filter 128 s，Global normalization None）。}
 
 \subsection{统计对比（Contrasts）}
 
 模型估计后，建立以下五个 T-contrasts。假设设计矩阵中前两列分别为 Left 与 Right，随后为 6 个头动参数和常数项，则对比向量如下：
 
-\begin{table}[htbp]
-\centering
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{\dimexpr\textwidth-3.8cm-4.0cm-6\tabcolsep\relax}}
 \caption{一级 GLM 的 T-contrast 设置}
-\label{tab:contrasts}
-\begin{tabularx}{0.95\textwidth}{p{3.3cm}p{6.2cm}X}
+\label{tab:contrasts}\\
 \toprule
 Contrast & 权重向量 & 检验含义 \\
 \midrule
+\endfirsthead
+\toprule
+Contrast & 权重向量 & 检验含义 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
 Left $>$ baseline & $[1,0,0,0,0,0,0,0,0]$ & Left 条件效应相对于隐式基线 \\
 Right $>$ baseline & $[0,1,0,0,0,0,0,0,0]$ & Right 条件效应相对于隐式基线 \\
 Left $>$ Right & $[1,-1,0,0,0,0,0,0,0]$ & Left 条件效应大于 Right \\
 Right $>$ Left & $[-1,1,0,0,0,0,0,0,0]$ & Right 条件效应大于 Left \\
-Both $>$ baseline & $[0.5,0.5,0,0,0,0,0,0,0]$ & 两条件效应的平均值相对于隐式基线 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Both $>$ baseline & $[0.5,0.5,0,0,0,0,0,0,0]$ & 两条件效应均值相对于隐式基线 \\
+\end{longtable}
 
-\textbf{说明：}Both $>$ baseline 的权重为 $[0.5,0.5]$，用于表达两个条件效应的平均值；若整体乘以正数改为 $[1,1]$，其 T 统计图不变，但 contrast effect 的数值尺度会改变。baseline 在此处指 GLM 隐式基线，并非独立采集的 Rest 条件。
+\textbf{说明：}Both $>$ baseline 的权重为 $[0.5,0.5]$，用于表达两个条件效应的平均值；若整体乘以正数改为 $[1,1]$，其 T 统计图不变，但 contrast effect 的数值尺度会改变。
 
-\figslot{13_contrast_setup.png}{0.9\textwidth}{45mm}{SPM Contrast Manager 设置}{建议放入五组 T-contrast 的设置截图。}
+五组 T-contrast 均以 t-contrast 类型在 SPM 的 Contrast Manager 中逐一定义，并输入表\ref{tab:contrasts}所列权重向量。
 
 \subsection{显著性阈值与多重比较校正}
 
-主要全脑结果采用 voxel-level FWE 校正，显著性阈值为 $p_{\mathrm{FWE}}<0.05$，extent threshold 设为 $k=0$ voxels。FWE 控制全脑大量体素检验中至少出现一个假阳性的家族错误率，适用于需要严格控制全脑推断错误率的场景\cite{Nichols2003}。SPM 结果表同时报告 voxel-level、cluster-level 和 set-level 推断，三者对应不同层级的统计问题，不能互相替代\cite{SPM_ResultsTable}。
+主要全脑结果采用表\ref{tab:threshold}所列的 voxel-level FWE 阈值。SPM 结果表同时报告 voxel-level、cluster-level 和 set-level 推断，三者对应不同层级的统计问题，不能互相替代\cite{Nichols2003,SPM_ResultsTable}。
 
-对 Both $>$ baseline 另进行探索性查看，使用 voxel-level uncorrected $p<0.001$ 作为 cluster-forming threshold，并进一步报告 cluster-level FWE 校正结果。该未校正阈值下的 voxel 峰值不能被称为 voxel-level FWE 显著；只有 cluster-level FWE 达到阈值的簇，才可按簇水平校正结果报告。
+\begin{paramtable}{统计推断阈值设置}{tab:threshold}{实际设置}
+主要分析推断标准 & voxel-level FWE，$p_{\mathrm{FWE}}<0.05$ \\
+主要分析 extent & $k=0$ voxels \\
+探索性 cluster-forming & voxel-level uncorrected $p<0.001$（对应 $T\approx3.15$） \\
+探索性 extent & $k=0$ voxels \\
+探索性簇推断 & cluster-level FWE \\
+\end{paramtable}
+
+对 Both $>$ baseline 另按表\ref{tab:threshold}所列探索性阈值查看 cluster-level FWE 结果。该未校正阈值下的 voxel 峰值不能被称为 voxel-level FWE 显著；只有 cluster-level FWE 达到阈值的簇，才可按簇水平校正结果报告。上述阈值、contrast 及随后结果均在 SPM 的 Results 交互窗口中设定与查看。
 
 \section{结果}
 
 \subsection{预处理质量检查}
 
-预处理后的功能像共保留 150 个 volume，标准化体素大小为 $3\times3\times3$ mm。头动估计参数文件包含 150 行、6 列。配准、组织分割、标准化和平滑结果按照预处理流程进行目视检查。
-
-\figslot{14_preprocessing_qc.png}{0.94\textwidth}{55mm}{预处理质量控制结果汇总}{建议拼接头动曲线、T1-EPI 配准、分割和标准化后的代表性截图。}
+预处理后的功能像共保留 150 个 volume，标准化体素大小为 $3\times3\times3$ mm，空间维度为 $53\times63\times52$。头动估计参数文件包含 150 行、6 列，平移与旋转幅度均较小（见图\ref{fig:fig/processed/realign_result.png}）。配准（图\ref{fig:fig/processed/coreg_check.png}）、组织分割（图\ref{fig:fig/processed/seg_check.png}）、标准化（图\ref{fig:fig/processed/norm_check.png}）和平滑（图\ref{fig:fig/processed/smooth_check.png}）的结果均已按预处理流程进行目视检查，未见明显异常；相关质控截图分别见第 3 节对应小节。
 
 \subsection{Voxel-level FWE 校正结果}
 
-五组对比均采用 voxel-level $p_{\mathrm{FWE}}<0.05$、$k=0$ 的阈值。该批结果的统计自由度为 $[1,137]$，估计平滑度约为 $7.3\times8.1\times7.2$ mm，分析体素大小为 $3\times3\times3$ mm。SPM 报告的 voxel-level 高度阈值为 $T=4.9865$。
+五组对比均采用表\ref{tab:threshold}所列主要分析阈值。该批结果的统计自由度为 $[1,137]$，估计平滑度约为 $7.3\times8.1\times7.2$ mm，分析体素大小为 $3\times3\times3$ mm，搜索体积为 1476657 个体素（54691 个分析体素、3028.1 个 resels）。SPM 报告的 voxel-level 高度阈值为 $T=4.9865$（$p=0.000$，FWE 校正）。以下按 contrast 完整列出 SPM Results 的原始统计表，包括所有簇及其局部极大值；各表下方同时保留原图中的阈值、平滑度、搜索体积、自由度以及 FWE/FDR 统计量。各表表头沿用 SPM 输出名称（set-level、cluster-level、peak-level），表下统计信息亦保留 SPM 英文原文。
+
+\textbf{Both $>$ baseline：}完整统计结果见表\ref{tab:both_fwe}。
 
 \begin{table}[htbp]
 \centering
-\caption{五组 contrast 的主要显著结果摘要（voxel-level FWE $p<0.05$）}
-\label{tab:mainresults}
-\small
-\begin{tabularx}{\textwidth}{p{2.5cm}p{1.5cm}p{1.5cm}p{3.6cm}X}
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:both_fwe}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
 \toprule
-Contrast & Cluster $k_E$ & Peak $T$ & Peak MNI 坐标 (mm) & 结果概述 \\
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $T$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
 \midrule
-Both $>$ baseline & 9 & 7.05 & $(66,11,38)$ & 主要峰值位于前部外侧区域；该对比的 voxel-FWE 结果未显示典型枕叶峰值。 \\
-Left $>$ baseline & 11 & 5.86 & $(21,-94,23)$ & 可见右侧枕叶附近峰值；另有前部区域峰值。 \\
-Right $>$ baseline & 16 & 5.64 & $(-6,-94,5)$ & 可见左侧枕叶附近峰值；同时存在前部区域峰值。 \\
-Left $>$ Right & 661 & 14.92 & $(3,-91,-4)$ & 出现较大的后部/枕叶附近显著簇。 \\
-Right $>$ Left & 682 & 17.74 & $(-6,-85,8)$ & 出现较大的后部/枕叶附近显著簇。 \\
+0.000 & 6 & 0.000 & 0.001 & 9 & 0.000 & 0.000 & 0.001 & 7.05 & 6.50 & 0.000 & 66 & 11 & 38 \\
+ &  & 0.000 & 0.007 & 5 & 0.002 & 0.000 & 0.037 & 6.05 & 5.69 & 0.000 & -63 & 14 & 38 \\
+ &  & 0.001 & 0.008 & 4 & 0.005 & 0.001 & 0.041 & 5.93 & 5.59 & 0.000 & -66 & 5 & 35 \\
+ &  & 0.004 & 0.036 & 2 & 0.036 & 0.001 & 0.041 & 5.87 & 5.54 & 0.000 & -60 & 20 & 38 \\
+ &  & 0.004 & 0.036 & 2 & 0.036 & 0.011 & 0.315 & 5.33 & 5.07 & 0.000 & -69 & 11 & 17 \\
+ &  & 0.001 & 0.008 & 4 & 0.005 & 0.021 & 0.464 & 5.19 & 4.95 & 0.000 & -66 & 17 & 8 \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $T = 4.99$, $p = 0.000$ (0.050)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 0.440$\\
+Expected number of clusters, $<c> = 0.11$\\
+FWEp: 4.987, FDRp: 5.873, FWEc: 2, FDRc: 2
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [1.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
 \end{table}
 
-注：Left/Right 相对于隐式基线的行选取与视觉后部区域相关的代表性峰值；Both 行列出该 contrast 的代表性前部峰值；两个差异对比列出各自最大簇峰值。表中并非各 contrast 全部局部极大值。坐标的解剖学归属需要结合标准脑图谱或 T1 overlay 进一步核实；仅依据 MNI 坐标不对具体脑回或功能做过度命名。
+\textbf{Left $>$ baseline：}完整统计结果见表\ref{tab:left_fwe}。
 
-\figslot{15_both_fwe.png}{0.9\textwidth}{48mm}{Both $>$ baseline：voxel-level FWE 结果}{建议放入该 contrast 在 FWE $p<0.05$ 下的 SPM 三视图和统计表。}
-\figslot{16_left_baseline_fwe.png}{0.9\textwidth}{48mm}{Left $>$ baseline：voxel-level FWE 结果}{建议放入 Left $>$ baseline 的激活图和统计表。}
-\figslot{17_right_baseline_fwe.png}{0.9\textwidth}{48mm}{Right $>$ baseline：voxel-level FWE 结果}{建议放入 Right $>$ baseline 的激活图和统计表。}
-\figslot{18_left_right_fwe.png}{0.9\textwidth}{48mm}{Left $>$ Right：voxel-level FWE 结果}{建议放入 Left $>$ Right 的激活图和统计表。}
-\figslot{19_right_left_fwe.png}{0.9\textwidth}{48mm}{Right $>$ Left：voxel-level FWE 结果}{建议放入 Right $>$ Left 的激活图和统计表。}
+\begin{table}[htbp]
+\centering
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:left_fwe}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
+\toprule
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $T$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
+\midrule
+0.000 & 8 & 0.000 & 0.001 & 8 & 0.000 & 0.000 & 0.006 & 6.68 & 6.21 & 0.000 & 66 & 11 & 38 \\
+ &  & 0.000 & 0.000 & 11 & 0.000 & 0.001 & 0.130 & 5.86 & 5.52 & 0.000 & 21 & -94 & 23 \\
+ &  & 0.014 & 0.124 & 1 & 0.124 & 0.005 & 0.268 & 5.49 & 5.21 & 0.000 & -60 & 20 & 38 \\
+ &  & 0.000 & 0.000 & 15 & 0.000 & 0.005 & 0.268 & 5.49 & 5.21 & 0.000 & 3 & -97 & -4 \\
+ &  & 0.001 & 0.010 & 4 & 0.005 & 0.006 & 0.268 & 5.45 & 5.18 & 0.000 & -63 & 14 & 38 \\
+ &  & 0.001 & 0.021 & 3 & 0.013 & 0.007 & 0.268 & 5.42 & 5.15 & 0.000 & -66 & 5 & 35 \\
+ &  & 0.014 & 0.124 & 1 & 0.124 & 0.012 & 0.383 & 5.30 & 5.04 & 0.000 & 0 & -97 & 14 \\
+ &  & 0.004 & 0.048 & 2 & 0.036 & 0.034 & 0.723 & 5.07 & 4.85 & 0.000 & 15 & -100 & 14 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $T = 4.99$, $p = 0.000$ (0.050)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 0.440$\\
+Expected number of clusters, $<c> = 0.11$\\
+FWEp: 4.987, FDRp: 6.685, FWEc: 1, FDRc: 2
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [1.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
+\end{table}
+
+\textbf{Right $>$ baseline：}完整统计结果见表\ref{tab:right_fwe}。
+
+\begin{table}[htbp]
+\centering
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:right_fwe}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
+\toprule
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $T$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
+\midrule
+0.000 & 10 & 0.000 & 0.000 & 9 & 0.000 & 0.000 & 0.001 & 7.26 & 6.66 & 0.000 & 66 & 11 & 38 \\
+ &  & 0.000 & 0.000 & 13 & 0.000 & 0.000 & 0.011 & 6.52 & 6.08 & 0.000 & -63 & 14 & 38 \\
+ &  &  &  &  &  & 0.000 & 0.020 & 6.31 & 5.90 & 0.000 & -66 & 5 & 35 \\
+ &  & 0.001 & 0.022 & 3 & 0.013 & 0.000 & 0.034 & 6.12 & 5.75 & 0.000 & -60 & 20 & 38 \\
+ &  & 0.004 & 0.040 & 2 & 0.036 & 0.001 & 0.084 & 5.86 & 5.53 & 0.000 & -18 & -100 & -13 \\
+ &  & 0.000 & 0.000 & 10 & 0.000 & 0.001 & 0.084 & 5.82 & 5.49 & 0.000 & -69 & 11 & 17 \\
+ &  &  &  &  &  & 0.003 & 0.143 & 5.60 & 5.31 & 0.000 & -66 & 17 & 8 \\
+ &  & 0.000 & 0.000 & 16 & 0.000 & 0.003 & 0.143 & 5.64 & 5.33 & 0.000 & -6 & -94 & 5 \\
+ &  & 0.014 & 0.124 & 1 & 0.124 & 0.003 & 0.143 & 5.60 & 5.31 & 0.000 & -6 & -97 & -10 \\
+ &  & 0.004 & 0.040 & 2 & 0.036 & 0.004 & 0.165 & 5.54 & 5.25 & 0.000 & -63 & 29 & 11 \\
+ &  & 0.000 & 0.002 & 6 & 0.001 & 0.005 & 0.186 & 5.49 & 5.21 & 0.000 & -63 & 26 & 20 \\
+ &  &  &  &  &  & 0.028 & 0.607 & 5.12 & 4.89 & 0.000 & -66 & 17 & 29 \\
+ &  & 0.004 & 0.040 & 2 & 0.036 & 0.022 & 0.519 & 5.17 & 4.94 & 0.000 & -12 & -88 & 38 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $T = 4.99$, $p = 0.000$ (0.050)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 0.440$\\
+Expected number of clusters, $<c> = 0.11$\\
+FWEp: 4.987, FDRp: 6.124, FWEc: 1, FDRc: 2
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [1.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
+\end{table}
+
+\textbf{Left $>$ Right：}完整统计结果见表\ref{tab:left_right_fwe}。
+
+\begin{table}[htbp]
+\centering
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:left_right_fwe}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
+\toprule
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $T$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
+\midrule
+0.006 & 2 & 0.000 & 0.000 & 661 & 0.000 & 0.000 & 0.000 & 14.92 & Inf & 0.000 & 3 & -91 & -4 \\
+ &  &  &  &  &  & 0.000 & 0.000 & 13.81 & Inf & 0.000 & 6 & -82 & 2 \\
+ &  &  &  &  &  & 0.000 & 0.000 & 13.66 & Inf & 0.000 & 21 & -97 & 20 \\
+ &  & 0.000 & 0.000 & 16 & 0.000 & 0.000 & 0.000 & 8.57 & 7.65 & 0.000 & 36 & -67 & -22 \\
+ &  &  &  &  &  & 0.018 & 0.412 & 5.22 & 4.97 & 0.000 & 27 & -76 & -19 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $T = 4.99$, $p = 0.000$ (0.050)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 0.440$\\
+Expected number of clusters, $<c> = 0.11$\\
+FWEp: 4.987, FDRp: 6.662, FWEc: 16, FDRc: 16
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [1.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
+\end{table}
+
+\textbf{Right $>$ Left：}完整统计结果见表\ref{tab:right_left_fwe}。
+
+\begin{table}[htbp]
+\centering
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:right_left_fwe}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
+\toprule
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $T$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
+\midrule
+0.000 & 10 & 0.000 & 0.000 & 682 & 0.000 & 0.000 & 0.000 & 17.74 & Inf & 0.000 & -6 & -85 & 8 \\
+ &  &  &  &  &  & 0.000 & 0.000 & 14.68 & Inf & 0.000 & -12 & -91 & 38 \\
+ &  &  &  &  &  & 0.000 & 0.000 & 12.64 & Inf & 0.000 & -9 & -70 & -7 \\
+ &  & 0.001 & 0.026 & 4 & 0.005 & 0.003 & 0.150 & 5.58 & 5.28 & 0.000 & 0 & 11 & 59 \\
+ &  & 0.004 & 0.052 & 2 & 0.036 & 0.005 & 0.194 & 5.50 & 5.22 & 0.000 & -57 & -37 & 2 \\
+ &  & 0.004 & 0.052 & 2 & 0.036 & 0.006 & 0.195 & 5.47 & 5.20 & 0.000 & -24 & 26 & -19 \\
+ &  & 0.004 & 0.052 & 2 & 0.036 & 0.006 & 0.195 & 5.47 & 5.19 & 0.000 & -42 & -37 & 23 \\
+ &  & 0.014 & 0.124 & 1 & 0.124 & 0.007 & 0.216 & 5.43 & 5.16 & 0.000 & -33 & -94 & -7 \\
+ &  & 0.004 & 0.052 & 2 & 0.036 & 0.007 & 0.217 & 5.41 & 5.14 & 0.000 & -48 & 8 & 50 \\
+ &  & 0.014 & 0.124 & 1 & 0.124 & 0.014 & 0.353 & 5.28 & 5.03 & 0.000 & 57 & 23 & 35 \\
+ &  & 0.004 & 0.052 & 2 & 0.036 & 0.024 & 0.550 & 5.15 & 4.92 & 0.000 & -69 & -28 & 5 \\
+ &  & 0.014 & 0.124 & 1 & 0.124 & 0.027 & 0.578 & 5.13 & 4.90 & 0.000 & -63 & 29 & 11 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $T = 4.99$, $p = 0.000$ (0.050)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 0.440$\\
+Expected number of clusters, $<c> = 0.11$\\
+FWEp: 4.987, FDRp: 6.140, FWEc: 1, FDRc: 4
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [1.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
+\end{table}
 
 从单条件相对于隐式基线的结果看，Left 条件中出现了右侧枕叶附近信号，Right 条件中出现了左侧枕叶附近信号，方向上与视觉通路的对侧投射规律具有一定一致性。但同时也观察到前部区域的显著活动，且枕叶峰值不完全位于单侧视觉皮层。因此，现阶段只能描述观察到的空间分布，尚不足以将所有显著区域均归因于视觉皮层特异性激活。
 
 两个条件间差异对比均出现较大的后部/枕叶附近显著簇：Left $>$ Right 的最大簇为 661 voxels，峰值 $T=14.92$，坐标 $(3,-91,-4)$；Right $>$ Left 的最大簇为 682 voxels，峰值 $T=17.74$，坐标 $(-6,-85,8)$。该结果说明两个条件在部分后部脑区具有明显不同的模型效应，但峰值坐标接近中线，不能仅根据对比方向将其简化为左右半球一一对应的侧化结论。仍需结合刺激位置、配准质量、被试注视情况及 ROI 时间序列谨慎解释。
 
+五组 contrast 的激活图与 T1 叠加结果依次见图\ref{fig:fig/processed/both_baseline_FWE.png}（Both $>$ baseline）、图\ref{fig:fig/processed/left_baseline_overlay.png}（Left $>$ baseline）、图\ref{fig:fig/processed/right_baseline_overlay.png}（Right $>$ baseline）、图\ref{fig:fig/processed/left_right_overlay.png}（Left $>$ Right）和图\ref{fig:fig/processed/right_left_overlay.png}（Right $>$ Left）。其中 Left $>$ baseline、Right $>$ baseline、Left $>$ Right 和 Right $>$ Left 采用横向排版的 T1 叠加图，左侧为该 contrast 的激活图（玻璃脑最大密度投影）、对比度与设计矩阵，右侧为统计图叠加于标准化 T1 结构像的正交三视图；Both $>$ baseline 的激活图同样保留右侧的对比度与设计矩阵。
+
+\figslot{fig/processed/both_baseline_FWE.png}{0.78\textwidth}{92mm}{Both $>$ baseline：voxel-level FWE $p<0.05$ 激活图及设计矩阵}{左：Both $>$ baseline 的玻璃脑最大密度投影激活图（voxel-level FWE $p<0.05$，$T=4.99$，$k=0$）；右：对比度与设计矩阵。统计表已裁去，完整统计量见正文表~\ref{tab:both_fwe}。}
+\figslot{fig/processed/left_baseline_overlay.png}{\textwidth}{52mm}{Left $>$ baseline：激活图、设计矩阵与 T1 叠加}{左：voxel-level FWE $p<0.05$ 激活图（玻璃脑最大密度投影）、对比度与设计矩阵；右：统计图叠加于标准化 T1 结构像的冠状位、矢状位与横断位三视图及色标。}
+\figslot{fig/processed/right_baseline_overlay.png}{\textwidth}{52mm}{Right $>$ baseline：激活图、设计矩阵与 T1 叠加}{左：激活图（玻璃脑最大密度投影）、对比度与设计矩阵；右：统计图叠加于标准化 T1 结构像的冠状位、矢状位与横断位三视图及色标。}
+\figslot{fig/processed/left_right_overlay.png}{\textwidth}{52mm}{Left $>$ Right：激活图、设计矩阵与 T1 叠加}{左：激活图（玻璃脑最大密度投影）、对比度与设计矩阵；右：统计图叠加于标准化 T1 结构像的冠状位、矢状位与横断位三视图及色标，可见后部/枕叶附近的大簇。}
+\figslot{fig/processed/right_left_overlay.png}{\textwidth}{52mm}{Right $>$ Left：激活图、设计矩阵与 T1 叠加}{左：激活图（玻璃脑最大密度投影）、对比度与设计矩阵；右：统计图叠加于标准化 T1 结构像的冠状位、矢状位与横断位三视图及色标，可见后部/枕叶附近的大簇。}
+
 \subsection{Both $>$ baseline 的探索性 cluster-level 结果}
 
-由于 Both $>$ baseline 在 voxel-level FWE 阈值下未呈现清晰的枕叶主峰，进一步使用 voxel-level uncorrected $p<0.001$ 作为 cluster-forming threshold 进行探索性观察。该阈值下共检出 14 个簇，set-level $p=1.000$。其中 4 个主要簇的 cluster-level FWE 结果见表\ref{tab:bothunc}。
+由于 Both $>$ baseline 在 voxel-level FWE 阈值下未呈现清晰的枕叶主峰，进一步按表\ref{tab:threshold}所列探索性阈值进行观察。该阈值下共检出 14 个簇，set-level $p=1.000$，$c=14$；完整统计结果见表\ref{tab:both_none}。
 
 \begin{table}[htbp]
 \centering
-\caption{Both $>$ baseline 在 voxel-level uncorrected $p<0.001$ 下的主要 cluster-level 结果}
-\label{tab:bothunc}
-\small
-\begin{tabularx}{\textwidth}{p{1.0cm}p{1.2cm}p{1.4cm}p{3.4cm}p{1.8cm}X}
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:both_none}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
 \toprule
-簇 & $k_E$ & Peak $T$ & MNI 坐标 (mm) & Cluster FWE $p$ & Peak FWE $p$ \\
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $T$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
 \midrule
-1 & 59 & 7.05 & $(66,11,38)$ & $<0.001$ & $<0.001$ \\
-2 & 101 & 6.05 & $(-63,14,38)$ & $<0.001$ & $<0.001$ \\
-3 & 113 & 4.72 & $(-6,-97,-10)$ & $<0.001$ & 0.157 \\
-4 & 31 & 4.36 & $(24,-94,23)$ & 0.009 & 0.648 \\
+1.000 & 14 & 0.000 & 0.000 & 59 & 0.000 & 0.000 & 0.000 & 7.05 & 6.50 & 0.000 & 66 & 11 & 38 \\
+ &  &  &  &  &  & 0.725 & 0.083 & 4.29 & 4.15 & 0.000 & 66 & 23 & 23 \\
+ &  &  &  &  &  & 1.000 & 0.534 & 3.49 & 3.41 & 0.000 & 69 & 14 & 20 \\
+ &  & 0.000 & 0.000 & 101 & 0.000 & 0.000 & 0.001 & 6.05 & 5.69 & 0.000 & -63 & 14 & 38 \\
+ &  &  &  &  &  & 0.001 & 0.001 & 5.93 & 5.59 & 0.000 & -66 & 5 & 35 \\
+ &  &  &  &  &  & 0.011 & 0.006 & 5.33 & 5.07 & 0.000 & -69 & 11 & 17 \\
+ &  & 0.000 & 0.000 & 113 & 0.000 & 0.157 & 0.030 & 4.72 & 4.54 & 0.000 & -6 & -97 & -10 \\
+ &  &  &  &  &  & 0.495 & 0.067 & 4.44 & 4.29 & 0.000 & -18 & -100 & -13 \\
+ &  &  &  &  &  & 0.658 & 0.074 & 4.35 & 4.20 & 0.000 & 0 & -97 & 14 \\
+ &  & 0.009 & 0.001 & 31 & 0.000 & 0.648 & 0.074 & 4.36 & 4.21 & 0.000 & 24 & -94 & 23 \\
+ &  &  &  &  &  & 0.997 & 0.274 & 3.81 & 3.70 & 0.000 & 30 & -91 & 17 \\
+ &  &  &  &  &  & 0.997 & 0.274 & 3.81 & 3.70 & 0.000 & 24 & -91 & 32 \\
+ &  & 1.000 & 0.421 & 2 & 0.271 & 0.808 & 0.095 & 4.22 & 4.08 & 0.000 & 69 & -4 & 23 \\
+ &  & 1.000 & 0.439 & 1 & 0.439 & 0.959 & 0.164 & 4.01 & 3.89 & 0.000 & -69 & -10 & 20 \\
+ &  & 1.000 & 0.439 & 1 & 0.439 & 0.998 & 0.278 & 3.79 & 3.69 & 0.000 & -66 & 2 & 11 \\
+ &  & 1.000 & 0.421 & 2 & 0.271 & 1.000 & 0.376 & 3.65 & 3.56 & 0.000 & 69 & -40 & -1 \\
+ &  & 0.793 & 0.138 & 7 & 0.049 & 1.000 & 0.595 & 3.43 & 3.36 & 0.000 & 18 & -100 & 11 \\
+ &  & 0.997 & 0.361 & 3 & 0.180 & 1.000 & 0.636 & 3.39 & 3.32 & 0.000 & -12 & -88 & 41 \\
+ &  & 0.997 & 0.361 & 3 & 0.180 & 1.000 & 0.736 & 3.32 & 3.25 & 0.001 & -36 & -91 & 17 \\
+ &  & 1.000 & 0.439 & 1 & 0.439 & 1.000 & 0.855 & 3.24 & 3.18 & 0.001 & -24 & -76 & -16 \\
+ &  & 1.000 & 0.439 & 1 & 0.439 & 1.000 & 0.855 & 3.23 & 3.17 & 0.001 & 18 & -91 & 5 \\
+ &  & 1.000 & 0.439 & 1 & 0.439 & 1.000 & 0.990 & 3.16 & 3.09 & 0.001 & -33 & -61 & -19 \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $T = 3.15$, $p = 0.001$ (1.000)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 1.780$\\
+Expected number of clusters, $<c> = 32.02$\\
+FWEp: 4.987, FDRp: 4.581, FWEc: 31, FDRc: 31
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [1.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
 \end{table}
 
-该结果中，两个前部簇的峰值通过 voxel-level FWE；两个枕叶附近簇的峰值未通过 voxel-level FWE，但簇整体通过 cluster-level FWE。因而准确表述应为“枕叶附近存在 cluster-level FWE 显著的空间簇”，而不能表述为这些峰值体素通过了 voxel-level FWE。set-level $p=1.000$ 检验的是全搜索空间中超阈值簇数量的整体推断，与单个 cluster-level 检验并非同一个统计问题。
+该结果中，两个前部簇的峰值通过 voxel-level FWE；两个枕叶附近簇的峰值未通过 voxel-level FWE，但簇整体通过 cluster-level FWE。因而准确表述应为“枕叶附近存在 cluster-level FWE 显著的空间簇”，而不能表述为这些峰值体素通过了 voxel-level FWE。set-level $p=1.000$ 检验的是全搜索空间中超阈值簇数量的整体推断，与单个 cluster-level 检验并非同一个统计问题。该探索性结果（voxel-level uncorrected $p<0.001$）的激活图与设计矩阵见图\ref{fig:fig/processed/both_baseline_none.png}。
 
-\figslot{20_both_unc_cluster.png}{0.9\textwidth}{48mm}{Both $>$ baseline：uncorrected $p<0.001$ 的探索性结果}{建议放入该阈值下的 SPM 激活图和 cluster-level 统计表，并在图注标明 cluster-level FWE 校正。}
-
-\figslot{21_activation_overlay.png}{0.92\textwidth}{50mm}{统计激活区叠加于标准化 T1 结构像}{若已导出 T1 overlay 图像，请放入 Left/Right 或差异 contrast 的代表性三视图。}
+\figslot{fig/processed/both_baseline_none.png}{0.78\textwidth}{92mm}{Both $>$ baseline：uncorrected $p<0.001$ 的探索性激活图及设计矩阵}{左：Both $>$ baseline 的玻璃脑最大密度投影激活图（voxel-level uncorrected $p<0.001$，$T=3.15$）；右：对比度与设计矩阵。共 14 个簇，set-level $p=1.000$，$c=14$；统计表已裁去，完整统计量见正文表~\ref{tab:both_none}。}
 
 \subsection{ROI 平均 BOLD 时间序列}
 
-为进一步观察左右视觉皮层随任务时间变化的 BOLD 信号，在 MNI 空间中预设双侧球形 ROI。右侧 ROI 中心为 $(12,-90,0)$ mm，左侧 ROI 中心为 $(-12,-90,0)$ mm，球半径均为 6 mm。每个 ROI 最终包含 33 个体素。为了减少平滑导致的邻近区域信号扩散，ROI 平均信号从标准化但未平滑的 \texttt{wraBOLD.nii} 中提取。
+为进一步观察左右视觉皮层随任务时间变化的 BOLD 信号，在 MNI 空间中预设双侧球形 ROI，参数设置见表\ref{tab:roi}。为减少平滑导致的邻近区域信号扩散，ROI 平均信号从标准化但未平滑的 \texttt{wraBOLD\_trim150.nii} 中提取；每个 ROI 的平均信号序列保存为 \texttt{Visual\_ROI\_TimeSeries.csv}（及其 \texttt{.mat} 版本）。
+
+\begin{paramtable}{ROI 与时间序列提取设置}{tab:roi}{实际设置}
+ROI 位置 & 右侧中心 $(12,-90,0)$ mm；左侧中心 $(-12,-90,0)$ mm（MNI 空间） \\
+球半径 & 6 mm \\
+每个 ROI 体素数 & 33 \\
+信号来源 & 标准化未平滑的 \texttt{wraBOLD\_trim150.nii} \\
+归一化方式 & 以 150 个正式分析 volume 的全扫描均值归一化为百分比信号变化 \\
+周期折叠 & 150 个 volume 按 30 个 volume（60 s）折叠为 5 个周期，计算均值与 SEM \\
+输出文件 & \texttt{Visual\_ROI\_TimeSeries.csv}（及 \texttt{.mat}）；\texttt{Visual\_ROI\_CycleAveraged\_TimeSeries.csv} \\
+\end{paramtable}
 
 对每个 ROI，在每个时间点计算 ROI 内有效体素的算术平均信号 $S(t)$，并按全扫描时间序列均值归一化为百分比信号变化：
 \begin{equation}
@@ -472,10 +991,66 @@ Right $>$ Left & 682 & 17.74 & $(-6,-85,8)$ & 出现较大的后部/枕叶附近
 \end{equation}
 其中 $\overline{S}$ 为该 ROI 在 150 个正式分析 volume 上的平均信号。该 PSC 参考值是全扫描均值，不是独立静息态基线，因此不能将 PSC 解释为相对于实测 Rest 的变化。
 
-初步观察显示，两侧 ROI 曲线在时间序列前段具有一定程度的分离，但后段逐渐出现重叠，未表现出稳定贯穿全部五个循环的清晰交替分离模式。该结果仅作描述性观察；由于尚未完成 GLM 调整后的 ROI 时间序列提取，也未进行正式的周期平均或统计检验，因此不据此声称左右视觉皮层存在显著的时间响应差异。
+原始 PSC 时间序列见图\ref{fig:fig/res/ROI_plot_raw.png}。为便于观察任务周期内的平均响应，按表\ref{tab:roi}所列周期折叠设置逐时间点计算 5 个周期的均值与标准误（SEM），结果保存为 \texttt{Visual\_ROI\_CycleAveraged\_TimeSeries.csv}，曲线见图\ref{fig:fig/res/ROI_plot_avg.png}。需要注意，由于 Left 与 Right 区块连续交替，每个区块开始时的信号仍包含此前区块残余的血流动力学响应。
 
-\figslot{22_roi_definition.png}{0.9\textwidth}{45mm}{双侧视觉皮层 ROI 定义}{建议放入两个球形 ROI 在标准空间或 T1 上的位置截图。}
-\figslot{23_roi_timecourse.png}{0.95\textwidth}{58mm}{左右视觉皮层 ROI 平均 BOLD 时间曲线}{建议放入两条 PSC 曲线，并用竖线标注每 30 s 的条件切换时刻。}
+原始 PSC 时间序列（图\ref{fig:fig/res/ROI_plot_raw.png}）在单个周期内波动较大，虽然前段可见一定程度的分离，但后段逐渐重叠，难以直接从单周期曲线中辨认出稳定的交替模式。周期平均后（图\ref{fig:fig/res/ROI_plot_avg.png}），两条曲线呈现相位相反的交替模式，且与刺激视野呈对侧关系：右侧 V1 在 Left VF 刺激的 0--30 s 前半周期内较高（5--30 s 平均约 $+0.73\%$），进入 Right VF 刺激的 30--60 s 后半周期后降低（35--58 s 平均约 $-0.75\%$）；左侧 V1 则相反，前半周期较低（约 $-1.06\%$），后半周期升高（约 $+1.12\%$）。二者的升降转换相对区块切换（0 s 与 30 s）约有数秒滞后，与 BOLD 血流动力学响应的延迟方向一致；但在部分时间点 SEM 区间仍有重叠，且由于区块连续交替，每个区块开始时的信号还包含前一区块的残余响应。该结果仅作描述性观察；由于未完成 GLM 调整后的 ROI 时间序列提取，也未对左右 ROI 差异进行正式统计检验，因此不据此声称左右视觉皮层存在统计学显著的时间响应差异。
+
+在 SPM 中，VOI 工具可在一般线性模型框架下从 VOI 提取第一特征变量（即经 GLM 调整后的时间序列），其基础是对 "effects of interest" 的 F-contrast\cite{SPM_VOIManual}。本次分析查看了最终模型的 effects of interest F-contrast，完整统计结果见表\ref{tab:effect_interest}（图\ref{fig:fig/processed/effect_of_interest.png}）；早期探索阶段也曾在 SPM 中运行 VOI 提取工具查看 ROI 时间序列（图\ref{fig:fig/processed/ROI.png}），但该次 VOI 运行的模型对比与 ROI 掩膜设置与最终分析不同。GLM 调整后的 VOI 时间序列分析在本轮未完成，因此不纳入最终结果，最终结果以直接从标准化未平滑功能像提取的 PSC 曲线为准。
+
+\begin{table}[htbp]
+\centering
+\caption{统计量：经搜索体积校正的 $p$ 值}
+\label{tab:effect_interest}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}cccccccccccccc@{}}
+\toprule
+\multicolumn{2}{c}{set-level} & \multicolumn{4}{c}{cluster-level} & \multicolumn{5}{c}{peak-level} & \multicolumn{3}{c}{\multirow{2}{*}{mm\quad mm\quad mm}} \\
+\cmidrule(lr){1-2}\cmidrule(lr){3-6}\cmidrule(lr){7-11}
+$p$ & $c$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $k_E$ & $p_{\text{uncorr}}$ & $p_{\text{FWE-corr}}$ & $q_{\text{FDR-corr}}$ & $F$ & $(Z_E)$ & $p_{\text{uncorr}}$ & & & \\
+\midrule
+0.000 & 13 & 0.000 & 0.000 & 1251 & 0.000 & 0.000 & 0.000 & 165.28 & Inf & 0.000 & -6 & -85 & 8 \\
+ &  &  &  &  &  & 0.000 & 0.000 & 115.09 & Inf & 0.000 & -12 & -91 & 38 \\
+ &  &  &  &  &  & 0.000 & 0.000 & 112.06 & Inf & 0.000 & 3 & -91 & -4 \\
+ &  & 0.000 & 0.000 & 11 & 0.000 & 0.000 & 0.000 & 38.34 & 7.42 & 0.000 & 36 & -67 & -22 \\
+ &  & 0.000 & 0.000 & 12 & 0.000 & 0.000 & 0.001 & 26.65 & 6.28 & 0.000 & -63 & 29 & 11 \\
+ &  &  &  &  &  & 0.000 & 0.010 & 22.40 & 5.78 & 0.000 & -63 & 26 & 20 \\
+ &  &  &  &  &  & 0.001 & 0.023 & 21.12 & 5.61 & 0.000 & -63 & 20 & 26 \\
+ &  & 0.000 & 0.001 & 6 & 0.000 & 0.000 & 0.001 & 26.61 & 6.28 & 0.000 & 66 & 11 & 38 \\
+ &  & 0.000 & 0.000 & 13 & 0.000 & 0.000 & 0.002 & 24.89 & 6.08 & 0.000 & -63 & 11 & 38 \\
+ &  & 0.000 & 0.000 & 13 & 0.000 & 0.001 & 0.032 & 20.62 & 5.54 & 0.000 & -69 & 11 & 17 \\
+ &  &  &  &  &  & 0.005 & 0.161 & 18.22 & 5.21 & 0.000 & -66 & 17 & 8 \\
+ &  & 0.003 & 0.041 & 2 & 0.022 & 0.002 & 0.073 & 19.39 & 5.37 & 0.000 & -60 & 20 & 38 \\
+ &  & 0.012 & 0.090 & 1 & 0.090 & 0.010 & 0.285 & 17.37 & 5.08 & 0.000 & -24 & 26 & -19 \\
+ &  & 0.012 & 0.090 & 1 & 0.090 & 0.016 & 0.419 & 16.79 & 4.99 & 0.000 & -24 & -91 & 29 \\
+ &  & 0.012 & 0.090 & 1 & 0.090 & 0.021 & 0.508 & 16.48 & 4.94 & 0.000 & -60 & 26 & 29 \\
+ &  & 0.012 & 0.090 & 1 & 0.090 & 0.030 & 0.679 & 16.03 & 4.87 & 0.000 & -57 & -37 & 2 \\
+ &  & 0.012 & 0.090 & 1 & 0.090 & 0.036 & 0.760 & 15.84 & 4.84 & 0.000 & 0 & 11 & 59 \\
+ &  & 0.012 & 0.090 & 1 & 0.090 & 0.045 & 0.903 & 15.56 & 4.79 & 0.000 & 66 & 23 & 23 \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.55em}
+{\scriptsize\itshape table shows 3 local maxima more than 8.0mm apart\par}
+\vspace{0.25em}
+\noindent\begin{minipage}[t]{0.48\textwidth}\raggedright\scriptsize
+Height threshold: $F = 15.42$, $p = 0.000$ (0.050)\\
+Extent threshold: $k = 0$ voxels\\
+Expected voxels per cluster, $<k> = 0.356$\\
+Expected number of clusters, $<c> = 0.14$\\
+FWEp: 15.417, FDRp: 20.621, FWEc: 1, FDRc: 2
+\end{minipage}\hfill\begin{minipage}[t]{0.50\textwidth}\raggedright\scriptsize
+Degrees of freedom = [2.0, 137.0]\\
+FWHM = 7.3 8.1 7.2 mm mm mm; 2.4 2.7 2.4 \{voxels\}\\
+Volume: 1476657 = 54691 voxels = 3028.1 resels\\
+Voxel size: 3.0 3.0 3.0 mm mm mm; (resel = 15.83 voxels)
+\end{minipage}
+\end{table}
+
+\figslot{fig/res/ROI_plot_raw.png}{\textwidth}{58mm}{左右视觉皮层 ROI 原始平均 BOLD 时间序列（150 volumes）}{上图为左右视野刺激区块示意（5 个循环，每循环 Left 30 s + Right 30 s）；下图为右 V1（蓝）与左 V1（橙）在 150 个 volume（0--300 s）上的 PSC 曲线。}
+\figslot{fig/res/ROI_plot_avg.png}{\textwidth}{50mm}{左右视觉皮层 ROI 周期平均 BOLD 时间序列}{上图为 5 个周期平均后的区块示意（1 个周期 = 60 s）；下图为按 30 volumes 折叠后的平均 PSC 曲线，阴影为 5 个周期的均值 $\pm$ SEM。}
+\figslot{fig/processed/effect_of_interest.png}{0.78\textwidth}{75mm}{Effects of interest F-contrast（df = $[2,137]$）}{左：effects of interest F-contrast 激活图（玻璃脑最大密度投影，高度阈值 $F=15.42$，$p<0.05$ FWE）；右：对比度与设计矩阵。完整统计量见正文表~\ref{tab:effect_interest}，本步仅作为 VOI 提取的界面记录。}
+\figslot{fig/processed/ROI.png}{\textwidth}{52mm}{早期探索阶段 SPM VOI 工具的结果窗口}{左：SPM Results 中的 effect of interest F-contrast 激活图、对比度与设计矩阵；中：VOI 在结构像上的位置（红色圆点）；右：第一特征变量时间曲线。该次运行采用单一视觉 ROI 掩膜（48 voxels），与最终双侧球形 ROI 设置不同，未纳入最终结果。}
 
 \section{讨论}
 
@@ -485,13 +1060,13 @@ Right $>$ Left & 682 & 17.74 & $(-6,-85,8)$ & 出现较大的后部/枕叶附近
 
 \subsection{Both $>$ baseline 结果的解释限制}
 
-本实验没有在正式任务期间设置独立 Rest 区块，Left 与 Right 刺激连续交替。因而 Both $>$ baseline 检验的是两个条件回归量共同构成的模型效应相对于隐式基线的差异，而不是相对于实验测量到的静息状态的差异。连续交替设计中，两个条件的共同持续成分可能与 session constant 及低频漂移发生耦合；128 s 高通滤波也会移除周期长于该阈值的慢变化成分。该设计特征可能降低共同任务效应的可解释性，但不能仅凭这一点断定前部信号就是噪声或认定模型错误。
+本实验没有在正式任务期间设置独立 Rest 区块，Left 与 Right 刺激连续交替。因而 Both $>$ baseline 检验的是两个条件回归量共同构成的模型效应相对于隐式基线的差异，而不是相对于实验测量到的静息状态的差异。连续交替设计中，两个条件的共同持续成分可能与 session constant 及低频漂移发生耦合；高通滤波也会移除周期长于截止周期的慢变化成分。该设计特征可能降低共同任务效应的可解释性，但不能仅凭这一点断定前部信号就是噪声或认定模型错误。
 
 初始 6 个 dummy volumes 的目的在于减少信号尚未达到稳态时的影响，故不应简单地重新标记为正式 Rest 条件。未来若需要估计任务相对于静息状态的响应，应在任务范式中明确加入足够长度且重复出现的 fixation/rest 区块，并在模型中单独建立对应条件。
 
 \subsection{ROI 时间序列的解释}
 
-双侧 ROI 均包含 33 个体素，初步平均曲线在早期显示一定分离、后期逐渐重叠。造成该现象的因素可能包括 BOLD 血流动力学响应的延迟和区块间响应叠加、时间漂移、头动及 ROI 空间定位误差。当前提取的曲线是原始 ROI 平均信号转换为全扫描均值归一化 PSC，尚未对头动等混杂因素进行 GLM 调整，因此应视为探索性可视化结果。由于 ROI 位置和球半径是预先指定的标准空间参数，且未基于个体功能定位进一步精细调整，ROI 结果也需要结合解剖 overlay 解释。
+双侧 ROI 的位置与体素设置见表\ref{tab:roi}。单周期原始 PSC 曲线波动较大，在早期显示一定分离、后期逐渐重叠；将 5 个周期折叠平均后，右 V1 在左视野刺激期相对升高、右视野刺激期相对降低，左 V1 则呈相反模式，二者的交替与刺激视野的对侧关系一致，提示这种周期锁定的响应在 5 个周期中具有一定一致性。造成原始曲线不稳定、幅度偏大的因素可能包括 BOLD 血流动力学响应的延迟和区块间响应叠加、时间漂移、头动及 ROI 空间定位误差。当前提取的曲线是原始 ROI 平均信号转换为全扫描均值归一化 PSC，尚未对头动等混杂因素进行 GLM 调整，也未进行正式统计检验，因此应视为探索性可视化结果。由于 ROI 位置和球半径是预先指定的标准空间参数，且未基于个体功能定位进一步精细调整，ROI 结果也需要结合解剖 overlay 解释。
 
 \subsection{研究局限性}
 
@@ -500,33 +1075,18 @@ Right $>$ Left & 682 & 17.74 & $(-6,-85,8)$ & 出现较大的后部/枕叶附近
   \item \textbf{单被试设计：}一级 GLM 结果反映单个被试在当前任务和采集条件下的效应，不能替代群体水平的随机效应分析，也不能直接推广至总体。
   \item \textbf{缺少独立 Rest 区块：}条件相对于隐式基线的统计量不能解释为相对于实测静息状态的任务激活。
   \item \textbf{视觉刺激与注视控制信息有限：}若没有眼动记录或可靠的注视行为监测，无法排除眼动及注视偏移对激活分布的影响。
-  \item \textbf{ROI 分析为初步描述：}当前使用标准空间球形 ROI 和原始平均 PSC 曲线，尚未完成 GLM 调整后的 ROI 曲线及周期平均分析。
-  \item \textbf{参数和图谱核查：}Slice Timing 的实际 TA、切片采集顺序及峰值坐标的解剖归属应在最终提交前与原始扫描信息、空间图谱和 overlay 图再次核对。
+  \item \textbf{ROI 分析为初步描述：}当前使用表\ref{tab:roi}所列的标准空间球形 ROI，以及直接从标准化未平滑功能像提取的原始平均 PSC 曲线，并进行了 5 个周期的描述性平均；尚未完成 GLM 调整后的 VOI 时间序列分析，也未对左右 ROI 曲线差异进行正式统计检验。
+  \item \textbf{参数和图谱核查：}Slice Timing 的 TA（1.92 s）、切片采集顺序与参考层（第 33 层）已依据 dcm2niix 输出的 SliceTiming 数组核实；各显著峰值的解剖学归属仍应结合标准脑图谱及 T1 overlay 图（图\ref{fig:fig/processed/left_baseline_overlay.png}--\ref{fig:fig/processed/right_left_overlay.png}）进一步确认。
 \end{enumerate}
 
 \section{结论}
 
-本实验完成了左右视野交替视觉刺激任务的单被试 BOLD-fMRI 数据整理、SPM 预处理、一级 GLM 建模、全脑统计对比及双侧视觉皮层 ROI 平均时间序列提取。主要统计结果显示，Left 与 Right 条件间差异对比在枕叶附近出现较大的显著簇；单条件相对于隐式基线的结果同时表现为前部与枕叶区域信号。ROI 平均 PSC 曲线在早期呈现一定分离，但后段逐渐重叠。考虑到实验为单被试设计、正式扫描阶段没有独立 Rest 区块，且 ROI 曲线尚未进行 GLM 混杂因素调整，本实验结果应定位为对该被试视觉任务相关脑活动的初步描述，为后续优化刺激控制、静息基线设置及 ROI 分析方案提供依据。
+本实验完成了左右视野交替视觉刺激任务的单被试 BOLD-fMRI 数据整理、SPM 预处理、一级 GLM 建模、全脑统计对比及双侧视觉皮层 ROI 平均时间序列提取。主要统计结果显示，Left 与 Right 条件间差异对比在枕叶附近出现较大的显著簇；单条件相对于隐式基线的结果同时表现为前部与枕叶区域信号。ROI 原始平均 PSC 曲线在早期呈现一定分离，但后段逐渐重叠；将 5 个周期平均后，右 V1 与左 V1 随左右视野刺激呈相位相反的交替变化，方向上与对侧投射关系一致，但该结果仍为未经 GLM 调整和正式统计检验的描述性观察。考虑到实验为单被试设计、正式扫描阶段没有独立 Rest 区块，且 ROI 曲线尚未进行 GLM 混杂因素调整，本实验结果应定位为对该被试视觉任务相关脑活动的初步描述，为后续优化刺激控制、静息基线设置及 ROI 分析方案提供依据。
 
-\section{作者信息与贡献声明}
+\section{致谢与贡献声明}
+本报告的作者甘嘉程（中科院电工研究所，学号202618014825015）负责 fMRI 实验数据的处理与实验报告的撰写。
 
-\begin{table}[htbp]
-\centering
-\begin{tabularx}{0.95\textwidth}{p{3.2cm}X}
-\toprule
-项目 & 填写内容 \\
-\midrule
-作者姓名 & \underline{\hspace{8cm}} \\
-学号 & \underline{\hspace{8cm}} \\
-院所/单位 & \underline{\hspace{8cm}} \\
-作者贡献 & \rule{0pt}{2.0cm} \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\section*{致谢}
-\addcontentsline{toc}{section}{致谢}
-\todo{根据实际情况填写指导教师、实验平台及协助人员。}
+北京怀柔多模态跨尺度生物医学成像设施提供实验平台；《磁共振成像基本原理和应用》课程的左真涛老师、张紫豪老师提供专业技术指导；小组同学提供实验数据。
 
 \printbibliography[title={参考文献}]
 
